@@ -34,7 +34,7 @@
     },
     {
       "type": "Scroller",
-      "name": "Scroller",
+      "name": "Scroll",
       "properties": {
         "X": 18,
         "Y": 104,

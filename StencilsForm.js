@@ -35,39 +35,39 @@ export class StencilsForm extends Form {
     }
 
     fill() {
-        const query = (this.TxtFilter.Text || "").trim().toLowerCase();
-        const previous = this.TrvStencils.Key;
+        const query = (TxtFilter.Text || "").trim().toLowerCase();
+        const previous = TrvStencils.Key;
         let first = "";
 
         this.syncing = true;
-        this.TrvStencils.Clear();
+        TrvStencils.Clear();
         for (const entry of STENCIL_SETS) {
             if (!this.matches(entry, query)) continue;
             const group = "group:" + entry.group;
-            if (!this.TrvStencils.Exists(group))
-                this.TrvStencils.Add(group, entry.group);
+            if (!TrvStencils.Exists(group))
+                TrvStencils.Add(group, entry.group);
             const key = "set:" + entry.id;
-            this.TrvStencils.Add(key, entry.name + "  ·  " + entry.source, group);
+            TrvStencils.Add(key, entry.name + "  ·  " + entry.source, group);
             if (!first) first = key;
         }
-        this.TrvStencils.ExpandAll();
+        TrvStencils.ExpandAll();
         if (previous && previous.indexOf("set:") === 0 &&
-            this.TrvStencils.Exists(previous))
-            this.TrvStencils.Key = previous;
+            TrvStencils.Exists(previous))
+            TrvStencils.Key = previous;
         else if (first)
-            this.TrvStencils.Key = first;
+            TrvStencils.Key = first;
         this.syncing = false;
 
         if (!first) {
-            this.LblLicense.Text = Locale.Text("No set matches “{0}”.", query);
-            this.BtnDownload.Enabled = false;
+            LblLicense.Text = Locale.Text("No set matches “{0}”.", query);
+            BtnDownload.Enabled = false;
         } else {
             this.refreshInfo();
         }
     }
 
     current() {
-        const key = this.TrvStencils.Key;
+        const key = TrvStencils.Key;
         if (!key || key.indexOf("set:") !== 0) return null;
         const id = key.slice(4);
         for (const entry of STENCIL_SETS)
@@ -78,16 +78,16 @@ export class StencilsForm extends Form {
     refreshInfo() {
         const entry = this.current();
         if (!entry) {
-            this.LblLicense.Text = Locale.Text("Select a set to see its license.");
-            this.BtnDownload.Enabled = false;
+            LblLicense.Text = Locale.Text("Select a set to see its license.");
+            BtnDownload.Enabled = false;
             return;
         }
-        this.LblLicense.Text =
+        LblLicense.Text =
             Locale.Text("License: {0}", entry.license) + "\n" +
             entry.licenseUrl + "\n" +
             Locale.Text("Source: {0}", entry.source) + "\n" +
             Locale.Text("Contains: {0}", entry.keywords);
-        this.BtnDownload.Enabled = !this.busy;
+        BtnDownload.Enabled = !this.busy;
     }
 
     TxtFilter_Change() { this.fill(); }
@@ -105,11 +105,11 @@ export class StencilsForm extends Form {
         if (!entry || this.busy) return;
 
         this.busy = true;
-        this.BtnDownload.Enabled = false;
-        this.BtnClose.Enabled = false;
-        this.LblStatus.Text = Locale.Text("Downloading {0}…", entry.name);
+        BtnDownload.Enabled = false;
+        BtnClose.Enabled = false;
+        LblStatus.Text = Locale.Text("Downloading {0}…", entry.name);
 
-        this.Api.Get(entry.url, {},
+        Api.Get(entry.url, {},
             (answer) => this.downloaded(entry, answer),
             (error) => this.downloadFailed(entry, error.Message || error.message));
     }
@@ -135,20 +135,20 @@ export class StencilsForm extends Form {
 
         if (this.onItems) this.onItems(items, entry);
         this.finish();
-        this.LblStatus.Text = Locale.Text("Added {0} shapes from {1}.",
+        LblStatus.Text = Locale.Text("Added {0} shapes from {1}.",
                                           items.length, entry.name);
     }
 
     downloadFailed(entry, message) {
         this.finish();
-        this.LblStatus.Text = Locale.Text("Cannot download {0}: {1}",
+        LblStatus.Text = Locale.Text("Cannot download {0}: {1}",
                                           entry.name, message);
     }
 
     finish() {
         this.busy = false;
-        this.BtnDownload.Enabled = true;
-        this.BtnClose.Enabled = true;
+        BtnDownload.Enabled = true;
+        BtnClose.Enabled = true;
     }
 
     BtnClose_Click() {

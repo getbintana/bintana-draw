@@ -141,56 +141,56 @@ export class MainForm extends Form {
             this.refreshTitle();
         };
 
-        this.BtnToolSelect.Active = true;
+        BtnToolSelect.Active = true;
         this.syncingColors = true;
-        this.BtnFill.Value = colorButtonValue(this.defaultFill);
-        this.BtnLine.Value = colorButtonValue(this.defaultStroke);
+        BtnFill.Value = colorButtonValue(this.defaultFill);
+        BtnLine.Value = colorButtonValue(this.defaultStroke);
         this.syncingColors = false;
 
         this.syncingFormat = true;
-        this.CmbDash.Add(Locale.Text("Solid"), "solid");
-        this.CmbDash.Add(Locale.Text("Dashed"), "dash");
-        this.CmbDash.Add(Locale.Text("Dotted"), "dot");
-        this.CmbVAlign.Add(Locale.Text("Top"), "top");
-        this.CmbVAlign.Add(Locale.Text("Middle"), "middle");
-        this.CmbVAlign.Add(Locale.Text("Bottom"), "bottom");
-        this.CmbRoute.Add(Locale.Text("Orthogonal"), "orthogonal");
-        this.CmbRoute.Add(Locale.Text("Straight"), "straight");
-        this.CmbRoute.Add(Locale.Text("Curved"), "curved");
+        CmbDash.Add(Locale.Text("Solid"), "solid");
+        CmbDash.Add(Locale.Text("Dashed"), "dash");
+        CmbDash.Add(Locale.Text("Dotted"), "dot");
+        CmbVAlign.Add(Locale.Text("Top"), "top");
+        CmbVAlign.Add(Locale.Text("Middle"), "middle");
+        CmbVAlign.Add(Locale.Text("Bottom"), "bottom");
+        CmbRoute.Add(Locale.Text("Orthogonal"), "orthogonal");
+        CmbRoute.Add(Locale.Text("Straight"), "straight");
+        CmbRoute.Add(Locale.Text("Curved"), "curved");
 
         this.syncingTools = true;
-        this.CmbMoreShapes.Add(Locale.Text("More shapes"), "");
-        this.CmbMoreShapes.Add(Locale.Text("Triangle"), "triangle");
-        this.CmbMoreShapes.Add(Locale.Text("Hexagon"), "hexagon");
-        this.CmbMoreShapes.Add(Locale.Text("Document"), "document");
-        this.CmbMoreShapes.Add(Locale.Text("Manual input"), "manualinput");
-        this.CmbMoreShapes.Add(Locale.Text("Predefined process"), "predefined");
-        this.CmbMoreShapes.Add(Locale.Text("Internal storage"), "storage");
-        this.CmbMoreShapes.Add(Locale.Text("Delay"), "delay");
-        this.CmbMoreShapes.Add(Locale.Text("On-page reference"), "onpage");
-        this.CmbMoreShapes.Add(Locale.Text("Off-page reference"), "offpage");
-        this.CmbMoreShapes.Add(Locale.Text("Loop limit"), "looplimit");
-        this.CmbMoreShapes.Add(Locale.Text("Manual operation"), "manualop");
-        this.CmbMoreShapes.Add(Locale.Text("AND gate"), "and");
-        this.CmbMoreShapes.Add(Locale.Text("OR gate"), "or");
-        this.CmbMoreShapes.Add(Locale.Text("XOR gate"), "xor");
-        this.CmbMoreShapes.Add(Locale.Text("NAND gate"), "nand");
-        this.CmbMoreShapes.Add(Locale.Text("NOR gate"), "nor");
-        this.CmbMoreShapes.Index = 0;
+        CmbMoreShapes.Add(Locale.Text("More shapes"), "");
+        CmbMoreShapes.Add(Locale.Text("Triangle"), "triangle");
+        CmbMoreShapes.Add(Locale.Text("Hexagon"), "hexagon");
+        CmbMoreShapes.Add(Locale.Text("Document"), "document");
+        CmbMoreShapes.Add(Locale.Text("Manual input"), "manualinput");
+        CmbMoreShapes.Add(Locale.Text("Predefined process"), "predefined");
+        CmbMoreShapes.Add(Locale.Text("Internal storage"), "storage");
+        CmbMoreShapes.Add(Locale.Text("Delay"), "delay");
+        CmbMoreShapes.Add(Locale.Text("On-page reference"), "onpage");
+        CmbMoreShapes.Add(Locale.Text("Off-page reference"), "offpage");
+        CmbMoreShapes.Add(Locale.Text("Loop limit"), "looplimit");
+        CmbMoreShapes.Add(Locale.Text("Manual operation"), "manualop");
+        CmbMoreShapes.Add(Locale.Text("AND gate"), "and");
+        CmbMoreShapes.Add(Locale.Text("OR gate"), "or");
+        CmbMoreShapes.Add(Locale.Text("XOR gate"), "xor");
+        CmbMoreShapes.Add(Locale.Text("NAND gate"), "nand");
+        CmbMoreShapes.Add(Locale.Text("NOR gate"), "nor");
+        CmbMoreShapes.Index = 0;
         this.syncingTools = false;
 
-        this.SpnStrokeWidth.Value = this.defaultStrokeWidth;
-        this.CmbDash.Index = 0;
-        this.SpnFont.Value = this.defaultFontSize;
-        this.BtnBold.Active = false;
-        this.BtnItalic.Active = false;
-        this.BtnAlignLeft.Active = false;
-        this.BtnAlignCenter.Active = true;
-        this.BtnAlignRight.Active = false;
-        this.CmbVAlign.Index = 1;
-        this.SpnRotation.Value = this.defaultRotation;
-        this.CmbRoute.Index = 0;
-        this.BtnTextColor.Value = colorButtonValue(this.defaultTextColor);
+        SpnStrokeWidth.Value = this.defaultStrokeWidth;
+        CmbDash.Index = 0;
+        SpnFont.Value = this.defaultFontSize;
+        BtnBold.Active = false;
+        BtnItalic.Active = false;
+        BtnAlignLeft.Active = false;
+        BtnAlignCenter.Active = true;
+        BtnAlignRight.Active = false;
+        CmbVAlign.Index = 1;
+        SpnRotation.Value = this.defaultRotation;
+        CmbRoute.Index = 0;
+        BtnTextColor.Value = colorButtonValue(this.defaultTextColor);
         this.syncingFormat = false;
 
         this.syncingGrid = true;
@@ -219,7 +219,7 @@ export class MainForm extends Form {
 
         Timer.After(0, () => {
             this.fitCanvas();
-            this.Canvas.SetFocus();
+            Canvas.SetFocus();
             this.fitPending();
         });
     }
@@ -231,17 +231,17 @@ export class MainForm extends Form {
      * canvas is given its size whenever the stage gets one.
      */
     fitCanvas() {
-        if (!this.Stage || !this.Canvas) return;
-        const box = this.Stage.Bounds();
+        if (!Stage || !Canvas) return;
+        const box = Stage.Bounds();
         if (box.Width <= 2 || box.Height <= 2) return;
-        if (this.Canvas.Width !== box.Width || this.Canvas.Height !== box.Height) {
-            this.Canvas.Move(0, 0);
-            this.Canvas.Resize(box.Width, box.Height);
+        if (Canvas.Width !== box.Width || Canvas.Height !== box.Height) {
+            Canvas.Move(0, 0);
+            Canvas.Resize(box.Width, box.Height);
         }
     }
 
     viewport() {
-        const box = this.Stage ? this.Stage.Bounds() : { Width: 0, Height: 0 };
+        const box = Stage ? Stage.Bounds() : { Width: 0, Height: 0 };
         return {
             w: box.Width > 2 ? box.Width : 900,
             h: box.Height > 2 ? box.Height : 600,
@@ -260,7 +260,7 @@ export class MainForm extends Form {
      * never for the fit itself. */
     fitPending() {
         if (!this.pendingFit) return;
-        if (this.Stage.Bounds().Width <= 2) return;
+        if (Stage.Bounds().Width <= 2) return;
         this.pendingFit = false;
         this.zoomFit();
     }
@@ -277,7 +277,7 @@ export class MainForm extends Form {
     Form_Resize() {
         if (this.editing) this.commitEdit();
         this.fitCanvas();
-        if (this.Canvas) this.Canvas.Redraw();
+        if (Canvas) Canvas.Redraw();
     }
 
     Stage_Allocated() {
@@ -351,10 +351,10 @@ export class MainForm extends Form {
 
     toolButtons() {
         return [
-            this.BtnToolSelect, this.BtnToolRect, this.BtnToolRound,
-            this.BtnToolEllipse, this.BtnToolDiamond, this.BtnToolTerminator,
-            this.BtnToolData, this.BtnToolCylinder, this.BtnToolNote,
-            this.BtnToolText, this.BtnToolConnect,
+            BtnToolSelect, BtnToolRect, BtnToolRound,
+            BtnToolEllipse, BtnToolDiamond, BtnToolTerminator,
+            BtnToolData, BtnToolCylinder, BtnToolNote,
+            BtnToolText, BtnToolConnect,
         ];
     }
 
@@ -366,20 +366,20 @@ export class MainForm extends Form {
         this.syncingTools = true;
         for (const b of this.toolButtons()) b.Active = (b === button);
         if (MORE_KINDS.indexOf(tool) >= 0 && button === null)
-            this.CmbMoreShapes.Key = tool;
+            CmbMoreShapes.Key = tool;
         else
-            this.CmbMoreShapes.Index = 0;
+            CmbMoreShapes.Index = 0;
         this.syncingTools = false;
-        this.Canvas.Cursor = tool === "select" ? "Arrow" : "Crosshair";
+        Canvas.Cursor = tool === "select" ? "Arrow" : "Crosshair";
         this.statusText = this.toolHint(tool);
         this.updateStatus();
-        this.Canvas.Redraw();
+        Canvas.Redraw();
     }
 
     toolButtonClicked(tool, button) {
         if (this.syncingTools) return;
         if (!button.Active) {
-            this.chooseTool("select", this.BtnToolSelect);
+            this.chooseTool("select", BtnToolSelect);
             return;
         }
         this.chooseTool(tool, button);
@@ -387,20 +387,20 @@ export class MainForm extends Form {
 
     BtnToolSelect_Click() {
         if (this.syncingTools) return;
-        this.chooseTool("select", this.BtnToolSelect);
+        this.chooseTool("select", BtnToolSelect);
     }
-    BtnToolRect_Click()       { this.toolButtonClicked("rect", this.BtnToolRect); }
-    BtnToolRound_Click()      { this.toolButtonClicked("round", this.BtnToolRound); }
-    BtnToolEllipse_Click()    { this.toolButtonClicked("ellipse", this.BtnToolEllipse); }
-    BtnToolDiamond_Click()    { this.toolButtonClicked("diamond", this.BtnToolDiamond); }
-    BtnToolTerminator_Click() { this.toolButtonClicked("terminator", this.BtnToolTerminator); }
-    BtnToolData_Click()       { this.toolButtonClicked("data", this.BtnToolData); }
-    BtnToolCylinder_Click()   { this.toolButtonClicked("cylinder", this.BtnToolCylinder); }
-    BtnToolNote_Click()       { this.toolButtonClicked("note", this.BtnToolNote); }
-    BtnToolText_Click()       { this.toolButtonClicked("text", this.BtnToolText); }
-    BtnToolConnect_Click()    { this.toolButtonClicked("connect", this.BtnToolConnect); }
-    BtnToolLine_Click()       { this.toolButtonClicked("line", this.BtnToolLine); }
-    BtnToolArrow_Click()      { this.toolButtonClicked("arrow", this.BtnToolArrow); }
+    BtnToolRect_Click()       { this.toolButtonClicked("rect", BtnToolRect); }
+    BtnToolRound_Click()      { this.toolButtonClicked("round", BtnToolRound); }
+    BtnToolEllipse_Click()    { this.toolButtonClicked("ellipse", BtnToolEllipse); }
+    BtnToolDiamond_Click()    { this.toolButtonClicked("diamond", BtnToolDiamond); }
+    BtnToolTerminator_Click() { this.toolButtonClicked("terminator", BtnToolTerminator); }
+    BtnToolData_Click()       { this.toolButtonClicked("data", BtnToolData); }
+    BtnToolCylinder_Click()   { this.toolButtonClicked("cylinder", BtnToolCylinder); }
+    BtnToolNote_Click()       { this.toolButtonClicked("note", BtnToolNote); }
+    BtnToolText_Click()       { this.toolButtonClicked("text", BtnToolText); }
+    BtnToolConnect_Click()    { this.toolButtonClicked("connect", BtnToolConnect); }
+    BtnToolLine_Click()       { this.toolButtonClicked("line", BtnToolLine); }
+    BtnToolArrow_Click()      { this.toolButtonClicked("arrow", BtnToolArrow); }
 
     ActImage_Execute() {
         const folder = this.path ? File.Directory(this.path)
@@ -415,7 +415,7 @@ export class MainForm extends Form {
 
     CmbMoreShapes_Select() {
         if (this.syncingTools) return;
-        const kind = this.CmbMoreShapes.Key;
+        const kind = CmbMoreShapes.Key;
         if (!kind) return;
         this.chooseTool(kind, null);
     }
@@ -500,26 +500,26 @@ export class MainForm extends Form {
     }
 
     refreshLayerControls() {
-        if (!this.BtnLayerVisible) return;
+        if (!BtnLayerVisible) return;
         this.ensureActiveLayer();
         const layer = this.activeLayerObject();
 
         this.syncingLayers = true;
-        this.TxtLayerName.Text = layer ? layer.name : "";
-        this.BtnLayerVisible.Active = layer ? layer.visible : false;
-        this.BtnLayerLocked.Active = layer ? layer.locked : false;
+        TxtLayerName.Text = layer ? layer.name : "";
+        BtnLayerVisible.Active = layer ? layer.visible : false;
+        BtnLayerLocked.Active = layer ? layer.locked : false;
         this.syncingLayers = false;
 
         const index = layer ? this.doc.layers.indexOf(layer) : -1;
-        this.BtnLayerRemove.Enabled = this.doc.layers.length > 1 && !!layer;
-        this.BtnLayerUp.Enabled = index >= 0 && index < this.doc.layers.length - 1;
-        this.BtnLayerDown.Enabled = index > 0;
-        this.BtnLayerAssign.Enabled = !!layer && layer.visible && !layer.locked &&
+        BtnLayerRemove.Enabled = this.doc.layers.length > 1 && !!layer;
+        BtnLayerUp.Enabled = index >= 0 && index < this.doc.layers.length - 1;
+        BtnLayerDown.Enabled = index > 0;
+        BtnLayerAssign.Enabled = !!layer && layer.visible && !layer.locked &&
                                       this.sel.length > 0;
     }
 
     refreshLayers() {
-        if (!this.LstLayers) return;
+        if (!LstLayers) return;
         this.ensureActiveLayer();
         const layer = this.activeLayerObject();
 
@@ -527,27 +527,27 @@ export class MainForm extends Form {
 
         /* Keep the rows when only a count or a name changed: a rebuild would
          * put the scroll back at the top after every drag. */
-        let sameRows = this.LstLayers.Count === this.doc.layers.length;
+        let sameRows = LstLayers.Count === this.doc.layers.length;
         if (sameRows) {
             for (let i = 0; i < this.doc.layers.length; i++) {
                 const item = this.doc.layers[this.doc.layers.length - 1 - i];
-                if (this.LstLayers.KeyAt(i) !== item.id) { sameRows = false; break; }
+                if (LstLayers.KeyAt(i) !== item.id) { sameRows = false; break; }
             }
         }
         if (sameRows) {
             for (let i = 0; i < this.doc.layers.length; i++) {
                 const item = this.doc.layers[this.doc.layers.length - 1 - i];
-                this.LstLayers.SetText(i, this.layerLabel(item));
+                LstLayers.SetText(i, this.layerLabel(item));
             }
         } else {
-            this.LstLayers.Clear();
+            LstLayers.Clear();
             /* The list reads top first, the array paints bottom first. */
             for (let i = this.doc.layers.length - 1; i >= 0; i--) {
                 const item = this.doc.layers[i];
-                this.LstLayers.Add(this.layerLabel(item), item.id);
+                LstLayers.Add(this.layerLabel(item), item.id);
             }
         }
-        if (layer) this.LstLayers.Key = layer.id;
+        if (layer) LstLayers.Key = layer.id;
         this.syncingLayers = false;
 
         this.refreshLayerControls();
@@ -700,7 +700,7 @@ export class MainForm extends Form {
         this.updateStatus();
         this.refreshActions();
         this.refreshLayerControls();
-        if (this.Canvas) this.Canvas.Redraw();
+        if (Canvas) Canvas.Redraw();
     }
 
     toggleSelection(id) {
@@ -725,7 +725,7 @@ export class MainForm extends Form {
         this.updateStatus();
         this.refreshActions();
         this.refreshLayerControls();
-        if (this.Canvas) this.Canvas.Redraw();
+        if (Canvas) Canvas.Redraw();
     }
 
     handleAt(x, y) {
@@ -857,14 +857,14 @@ export class MainForm extends Form {
     /* ------------------------------------------------------------- pointers */
 
     Canvas_MouseDown(x, y, button, ctrl, shift) {
-        this.Canvas.SetFocus();
+        Canvas.SetFocus();
         this.lastMouse = { x: x, y: y };
         this.guides = null;
 
         if (button === 2) {
             this.drag = { kind: "pan", sx: x, sy: y,
                           panX: this.panX, panY: this.panY };
-            this.Canvas.Cursor = "Grabbing";
+            Canvas.Cursor = "Grabbing";
             return;
         }
         if (button === 3) {
@@ -876,7 +876,7 @@ export class MainForm extends Form {
                 : this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
             if (shape) this.select([shape.id]);
             else if (edge) this.select([edge.id]);
-            this.Canvas.PopupMenu(x, y);
+            Canvas.PopupMenu(x, y);
             return;
         }
         if (button !== 1) return;
@@ -940,7 +940,7 @@ export class MainForm extends Form {
                 this.drag = { kind: "bend", id: edge.id,
                               index: bend.index, before: before };
             }
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -996,7 +996,7 @@ export class MainForm extends Form {
         if (d.kind === "pan") {
             this.panX = d.panX + (x - d.sx);
             this.panY = d.panY + (y - d.sy);
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1039,19 +1039,19 @@ export class MainForm extends Form {
                 shape.x = item.x + dx;
                 shape.y = item.y + dy;
             }
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
         if (d.kind === "resize") {
             this.resizeShape(d, world);
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
         if (d.kind === "freeLine") {
             d.at = world;
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1086,7 +1086,7 @@ export class MainForm extends Form {
             const target = this.doc.shapeAt(world.x, world.y);
             d.targetId = target ? target.id : "";
             d.port = target ? nearestPort(target, world) : null;
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1104,7 +1104,7 @@ export class MainForm extends Form {
             edge.waypoints[d.index] = {
                 x: this.snap(world.x), y: this.snap(world.y),
             };
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1115,7 +1115,7 @@ export class MainForm extends Form {
                     x: this.snap(world.x), y: this.snap(world.y),
                 };
             }
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1140,13 +1140,13 @@ export class MainForm extends Form {
                     };
                 }
             }
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
         if (d.kind === "create") {
             d.at = world;
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1154,13 +1154,13 @@ export class MainForm extends Form {
             d.at = world;
             const target = this.doc.shapeAt(world.x, world.y);
             d.target = target && target.id !== d.from ? target.id : null;
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
         if (d.kind === "band") {
             d.at = world;
-            this.Canvas.Redraw();
+            Canvas.Redraw();
         }
     }
 
@@ -1171,7 +1171,7 @@ export class MainForm extends Form {
         this.guides = null;
 
         if (d.kind === "pan") {
-            this.Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
+            Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
             return;
         }
 
@@ -1225,9 +1225,9 @@ export class MainForm extends Form {
         const d = this.drag;
         this.drag = null;
         this.guides = null;
-        this.Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
+        Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
         if (d && d.before) this.applySnapshot(d.before);
-        else this.Canvas.Redraw();
+        else Canvas.Redraw();
     }
 
     Canvas_MouseLeave() {
@@ -1278,7 +1278,7 @@ export class MainForm extends Form {
     Canvas_MouseWheel(dx, dy) {
         this.panX -= (dx || 0) * 30;
         this.panY -= (dy || 0) * 30;
-        this.Canvas.Redraw();
+        Canvas.Redraw();
         return true;
     }
 
@@ -1353,7 +1353,7 @@ export class MainForm extends Form {
         const shape = this.doc.addShape(d.tool, x, y, w, h, options);
         this.select([shape.id]);
         this.pushUndo(Locale.Text("Create shape"), before);
-        this.chooseTool("select", this.BtnToolSelect);
+        this.chooseTool("select", BtnToolSelect);
 
         if (d.tool === "text") this.beginEdit(shape);
         this.refreshAll();
@@ -1415,7 +1415,7 @@ export class MainForm extends Form {
         this.select([edge.id]);
         this.pushUndo(d.tool === "arrow" ? Locale.Text("Draw arrow")
                                          : Locale.Text("Draw line"), before);
-        this.chooseTool("select", this.BtnToolSelect);
+        this.chooseTool("select", BtnToolSelect);
         this.refreshAll();
     }
 
@@ -1424,7 +1424,7 @@ export class MainForm extends Form {
         if (!d.target || d.target === d.from) {
             this.statusText = Locale.Text("Drop the connector on another shape.");
             this.updateStatus();
-            this.Canvas.Redraw();
+            Canvas.Redraw();
             return;
         }
 
@@ -1444,7 +1444,7 @@ export class MainForm extends Form {
 
         this.select([edge.id]);
         this.pushUndo(Locale.Text("Connect shapes"), before);
-        this.chooseTool("select", this.BtnToolSelect);
+        this.chooseTool("select", BtnToolSelect);
         this.setStatus(Locale.Text("Connector added."));
         this.refreshAll();
     }
@@ -1487,29 +1487,29 @@ export class MainForm extends Form {
         }
 
         const size = clamp(Math.round((object.fontSize || 12) * this.zoom), 10, 38);
-        this.TxtEdit.Font = "Sans " + size;
-        this.TxtEdit.Text = object.text || "";
-        this.TxtEdit.Move(Math.round(x), Math.round(y));
-        this.TxtEdit.Resize(Math.round(w), Math.round(h));
-        this.TxtEdit.Visible = true;
-        this.TxtEdit.Raise();
-        this.TxtEdit.SetFocus();
-        this.TxtEdit.SelectAll();
+        TxtEdit.Font = "Sans " + size;
+        TxtEdit.Text = object.text || "";
+        TxtEdit.Move(Math.round(x), Math.round(y));
+        TxtEdit.Resize(Math.round(w), Math.round(h));
+        TxtEdit.Visible = true;
+        TxtEdit.Raise();
+        TxtEdit.SetFocus();
+        TxtEdit.SelectAll();
     }
 
     commitEdit() {
         const editing = this.editing;
         if (!editing) return;
 
-        const value = this.TxtEdit.Text;
+        const value = TxtEdit.Text;
         this.editing = null;
-        this.TxtEdit.Visible = false;
-        this.Canvas.SetFocus();
+        TxtEdit.Visible = false;
+        Canvas.SetFocus();
 
         const object = editing.kind === "shape"
             ? this.doc.shapeById(editing.id)
             : this.doc.edgeById(editing.id);
-        if (!object) { this.Canvas.Redraw(); return; }
+        if (!object) { Canvas.Redraw(); return; }
 
         /* A text shape with no text is an invisible rectangle: the text tool
          * would leave one behind every time somebody changed their mind. */
@@ -1534,9 +1534,9 @@ export class MainForm extends Form {
     cancelEdit() {
         if (!this.editing) return;
         this.editing = null;
-        this.TxtEdit.Visible = false;
-        this.Canvas.SetFocus();
-        this.Canvas.Redraw();
+        TxtEdit.Visible = false;
+        Canvas.SetFocus();
+        Canvas.Redraw();
     }
 
     TxtEdit_Activate() { this.commitEdit(); }
@@ -1901,16 +1901,16 @@ export class MainForm extends Form {
             try {
                 if (kind === "png") {
                     const size = this.exportSize();
-                    this.Canvas.Save(path, size.w, size.h);
+                    Canvas.Save(path, size.w, size.h);
                 } else {
-                    this.Canvas.SavePdf(path, 842, 595);
+                    Canvas.SavePdf(path, 842, 595);
                 }
                 written = true;
             } catch (e) {
                 Message.Error(Locale.Text("Cannot export {0}: {1}"), path, e.message);
             } finally {
                 this.exporting = false;
-                this.Canvas.Redraw();
+                Canvas.Redraw();
             }
             if (written)
                 this.setStatus(Locale.Text("Exported {0}", File.Name(path)));
@@ -1934,7 +1934,7 @@ export class MainForm extends Form {
         this.panX = cx - before.x * this.zoom;
         this.panY = cy - before.y * this.zoom;
         this.updateZoomLabel();
-        this.Canvas.Redraw();
+        Canvas.Redraw();
     }
 
     zoomBy(factor) {
@@ -1961,12 +1961,12 @@ export class MainForm extends Form {
             this.panY = (height - content.h * this.zoom) / 2 - content.y * this.zoom;
         }
         this.updateZoomLabel();
-        this.Canvas.Redraw();
+        Canvas.Redraw();
     }
 
     updateZoomLabel() {
-        if (this.LblZoom)
-            this.LblZoom.Text = Math.round(this.zoom * 100) + "%";
+        if (LblZoom)
+            LblZoom.Text = Math.round(this.zoom * 100) + "%";
     }
 
     /* -------------------------------------------------------------- the rest */
@@ -1982,7 +1982,7 @@ export class MainForm extends Form {
         this.syncFormatControls();
         this.updateStatus();
         this.updateZoomLabel();
-        if (this.Canvas) this.Canvas.Redraw();
+        if (Canvas) Canvas.Redraw();
     }
 
     refreshTitle() {
@@ -2034,7 +2034,7 @@ export class MainForm extends Form {
         this.ActBringForward.Enabled  = shapeCount > 0;
         this.ActSendBackward.Enabled  = shapeCount > 0;
 
-        if (this.BtnLibraryAdd) this.refreshLibraryButtons();
+        if (BtnLibraryAdd) this.refreshLibraryButtons();
     }
 
     syncColors() {
@@ -2046,13 +2046,13 @@ export class MainForm extends Form {
                    : (edges.length ? edges[0].stroke : this.defaultStroke);
 
         this.syncingColors = true;
-        this.BtnFill.Value = colorButtonValue(fill);
-        this.BtnLine.Value = colorButtonValue(line);
+        BtnFill.Value = colorButtonValue(fill);
+        BtnLine.Value = colorButtonValue(line);
         this.syncingColors = false;
     }
 
     syncFormatControls() {
-        if (!this.SpnStrokeWidth) return;
+        if (!SpnStrokeWidth) return;
 
         const shapes = this.selectedShapes();
         const edges = this.selectedEdges();
@@ -2081,21 +2081,21 @@ export class MainForm extends Form {
             : this.defaultTextColor;
 
         this.syncingFormat = true;
-        this.SpnStrokeWidth.Value = Math.max(1, Math.round(width));
-        this.CmbDash.Index = dash === "dot" ? 2 : (dash === "dash" ? 1 : 0);
-        this.SpnFont.Value = Math.max(6, Math.round(size));
-        this.BtnBold.Active = bold;
-        this.BtnItalic.Active = italic;
-        this.BtnAlignLeft.Active = align === "left";
-        this.BtnAlignCenter.Active = align === "center" || align === "";
-        this.BtnAlignRight.Active = align === "right";
-        this.CmbVAlign.Index = vAlign === "top" ? 0 : (vAlign === "bottom" ? 2 : 1);
-        this.SpnRotation.Value = object && object.from === undefined
+        SpnStrokeWidth.Value = Math.max(1, Math.round(width));
+        CmbDash.Index = dash === "dot" ? 2 : (dash === "dash" ? 1 : 0);
+        SpnFont.Value = Math.max(6, Math.round(size));
+        BtnBold.Active = bold;
+        BtnItalic.Active = italic;
+        BtnAlignLeft.Active = align === "left";
+        BtnAlignCenter.Active = align === "center" || align === "";
+        BtnAlignRight.Active = align === "right";
+        CmbVAlign.Index = vAlign === "top" ? 0 : (vAlign === "bottom" ? 2 : 1);
+        SpnRotation.Value = object && object.from === undefined
             ? Math.round(object.rotation || 0) : this.defaultRotation;
         const route = edge ? (object.route || "orthogonal") : this.defaultRoute;
-        this.CmbRoute.Index = route === "curved" ? 2
+        CmbRoute.Index = route === "curved" ? 2
             : (route === "straight" ? 1 : 0);
-        this.BtnTextColor.Value = colorButtonValue(color);
+        BtnTextColor.Value = colorButtonValue(color);
         this.syncingFormat = false;
     }
 
@@ -2109,15 +2109,15 @@ export class MainForm extends Form {
 
     SpnStrokeWidth_Change() {
         if (this.syncingFormat) return;
-        const value = Math.max(1, Math.round(this.SpnStrokeWidth.Value));
+        const value = Math.max(1, Math.round(SpnStrokeWidth.Value));
         this.defaultStrokeWidth = value;
         this.applyFormat(Locale.Text("Line width"), (o) => { o.strokeWidth = value; });
     }
 
     CmbDash_Select() {
         if (this.syncingFormat) return;
-        const value = this.CmbDash.Index === 2 ? "dot"
-                    : (this.CmbDash.Index === 1 ? "dash" : "solid");
+        const value = CmbDash.Index === 2 ? "dot"
+                    : (CmbDash.Index === 1 ? "dash" : "solid");
         this.defaultDash = value;
         this.applyFormat(Locale.Text("Line style"), (o) => {
             o.dash = value;
@@ -2127,21 +2127,21 @@ export class MainForm extends Form {
 
     SpnFont_Change() {
         if (this.syncingFormat) return;
-        const value = Math.max(6, Math.round(this.SpnFont.Value));
+        const value = Math.max(6, Math.round(SpnFont.Value));
         this.defaultFontSize = value;
         this.applyFormat(Locale.Text("Font size"), (o) => { o.fontSize = value; });
     }
 
     BtnBold_Click() {
         if (this.syncingFormat) return;
-        const value = this.BtnBold.Active;
+        const value = BtnBold.Active;
         this.defaultTextBold = value;
         this.applyFormat(Locale.Text("Bold"), (o) => { o.textBold = value; });
     }
 
     BtnItalic_Click() {
         if (this.syncingFormat) return;
-        const value = this.BtnItalic.Active;
+        const value = BtnItalic.Active;
         this.defaultTextItalic = value;
         this.applyFormat(Locale.Text("Italic"), (o) => { o.textItalic = value; });
     }
@@ -2149,8 +2149,8 @@ export class MainForm extends Form {
     setTextAlign(value, button) {
         if (this.syncingFormat) return;
         this.syncingFormat = true;
-        for (const b of [this.BtnAlignLeft, this.BtnAlignCenter,
-                         this.BtnAlignRight]) b.Active = (b === button);
+        for (const b of [BtnAlignLeft, BtnAlignCenter,
+                         BtnAlignRight]) b.Active = (b === button);
         this.syncingFormat = false;
         this.defaultTextAlign = value;
         this.applyFormat(Locale.Text("Align text"), (o) => {
@@ -2158,14 +2158,14 @@ export class MainForm extends Form {
         });
     }
 
-    BtnAlignLeft_Click()   { this.setTextAlign("left", this.BtnAlignLeft); }
-    BtnAlignCenter_Click() { this.setTextAlign("center", this.BtnAlignCenter); }
-    BtnAlignRight_Click()  { this.setTextAlign("right", this.BtnAlignRight); }
+    BtnAlignLeft_Click()   { this.setTextAlign("left", BtnAlignLeft); }
+    BtnAlignCenter_Click() { this.setTextAlign("center", BtnAlignCenter); }
+    BtnAlignRight_Click()  { this.setTextAlign("right", BtnAlignRight); }
 
     CmbVAlign_Select() {
         if (this.syncingFormat) return;
-        const value = this.CmbVAlign.Index === 0 ? "top"
-                    : (this.CmbVAlign.Index === 2 ? "bottom" : "middle");
+        const value = CmbVAlign.Index === 0 ? "top"
+                    : (CmbVAlign.Index === 2 ? "bottom" : "middle");
         this.defaultTextVAlign = value;
         this.applyFormat(Locale.Text("Vertical align"), (o) => {
             if (o.from === undefined) o.textVAlign = value;
@@ -2174,8 +2174,8 @@ export class MainForm extends Form {
 
     CmbRoute_Select() {
         if (this.syncingFormat) return;
-        const value = this.CmbRoute.Index === 2 ? "curved"
-                    : (this.CmbRoute.Index === 1 ? "straight" : "orthogonal");
+        const value = CmbRoute.Index === 2 ? "curved"
+                    : (CmbRoute.Index === 1 ? "straight" : "orthogonal");
         this.defaultRoute = value;
         this.applyFormat(Locale.Text("Connector route"), (o) => {
             if (o.from !== undefined) o.route = value;
@@ -2184,7 +2184,7 @@ export class MainForm extends Form {
 
     SpnRotation_Change() {
         if (this.syncingFormat) return;
-        const value = Math.round(this.SpnRotation.Value);
+        const value = Math.round(SpnRotation.Value);
         this.defaultRotation = value;
         this.applyFormat(Locale.Text("Rotate"), (o) => {
             if (o.from === undefined) o.rotation = value;
@@ -2193,24 +2193,24 @@ export class MainForm extends Form {
 
     BtnTextColor_Change() {
         if (this.syncingFormat) return;
-        const value = this.BtnTextColor.Value;
+        const value = BtnTextColor.Value;
         this.defaultTextColor = value;
         this.applyFormat(Locale.Text("Text color"), (o) => { o.textColor = value; });
     }
 
     updateStatus() {
-        if (!this.doc || !this.LblStatus) return;
+        if (!this.doc || !LblStatus) return;
 
         if (this.sel.length) {
             const n = this.sel.length;
-            this.LblStatus.Text = Locale.Plural(
+            LblStatus.Text = Locale.Plural(
                 "{0} item selected", "{0} items selected", n, n);
         } else {
-            this.LblStatus.Text = this.statusText || this.toolHint(this.tool);
+            LblStatus.Text = this.statusText || this.toolHint(this.tool);
         }
 
         const shapes = this.doc.shapes.length;
-        this.LblCount.Text = Locale.Plural(
+        LblCount.Text = Locale.Plural(
             "{0} shape", "{0} shapes", shapes, shapes);
     }
 
@@ -2222,28 +2222,28 @@ export class MainForm extends Form {
     /* ------------------------------------------------------------- pages */
 
     refreshPages() {
-        if (!this.CmbPage) return;
+        if (!CmbPage) return;
         this.syncingPages = true;
 
-        let sameRows = this.CmbPage.Count === this.book.pages.length;
+        let sameRows = CmbPage.Count === this.book.pages.length;
         if (sameRows) {
             for (let i = 0; i < this.book.pages.length; i++) {
-                if (this.CmbPage.KeyAt(i) !== String(i)) { sameRows = false; break; }
+                if (CmbPage.KeyAt(i) !== String(i)) { sameRows = false; break; }
             }
         }
         if (sameRows) {
             for (let i = 0; i < this.book.pages.length; i++)
-                this.CmbPage.SetText(i, this.book.pageName(i));
+                CmbPage.SetText(i, this.book.pageName(i));
         } else {
-            this.CmbPage.Clear();
+            CmbPage.Clear();
             for (let i = 0; i < this.book.pages.length; i++)
-                this.CmbPage.Add(this.book.pageName(i), String(i));
+                CmbPage.Add(this.book.pageName(i), String(i));
         }
-        this.CmbPage.Index = this.activePage;
-        this.TxtPageName.Text = this.book.pageName(this.activePage);
-        this.BtnPageRemove.Enabled = this.book.pages.length > 1;
-        this.BtnPageUp.Enabled = this.activePage > 0;
-        this.BtnPageDown.Enabled = this.activePage < this.book.pages.length - 1;
+        CmbPage.Index = this.activePage;
+        TxtPageName.Text = this.book.pageName(this.activePage);
+        BtnPageRemove.Enabled = this.book.pages.length > 1;
+        BtnPageUp.Enabled = this.activePage > 0;
+        BtnPageDown.Enabled = this.activePage < this.book.pages.length - 1;
         this.syncingPages = false;
     }
 
@@ -2264,7 +2264,7 @@ export class MainForm extends Form {
 
     CmbPage_Select() {
         if (this.syncingPages) return;
-        this.switchPage(this.CmbPage.Index);
+        this.switchPage(CmbPage.Index);
     }
 
     BtnPageAdd_Click() {
@@ -2280,8 +2280,8 @@ export class MainForm extends Form {
         this.pushUndo(Locale.Text("Add page"), before);
         this.refreshAll();
         this.zoomFit();
-        this.TxtPageName.SetFocus();
-        this.TxtPageName.SelectAll();
+        TxtPageName.SetFocus();
+        TxtPageName.SelectAll();
     }
 
     BtnPageRemove_Click() {
@@ -2314,10 +2314,10 @@ export class MainForm extends Form {
 
     renameActivePage() {
         if (this.syncingPages) return;
-        const name = this.TxtPageName.Text.trim();
+        const name = TxtPageName.Text.trim();
         const current = this.book.pageName(this.activePage);
         if (!name) {
-            this.TxtPageName.Text = current;
+            TxtPageName.Text = current;
             return;
         }
         if (name === current) return;
@@ -2349,8 +2349,8 @@ export class MainForm extends Form {
     }
 
     librarySelection() {
-        if (!this.TrvLibrary) return -1;
-        const key = this.TrvLibrary.Key;
+        if (!TrvLibrary) return -1;
+        const key = TrvLibrary.Key;
         if (!key || key.indexOf("item:") !== 0) return -1;
         const index = parseInt(key.slice(5), 10);
         return index >= 0 && index < this.library.items.length ? index : -1;
@@ -2361,16 +2361,16 @@ export class MainForm extends Form {
     }
 
     refreshLibrary(select) {
-        if (!this.TrvLibrary) return;
+        if (!TrvLibrary) return;
         const previous = typeof select === "number" ? select
                                                      : this.librarySelection();
-        const query = this.TxtLibraryFilter
-            ? (this.TxtLibraryFilter.Text || "").trim().toLowerCase() : "";
+        const query = TxtLibraryFilter
+            ? (TxtLibraryFilter.Text || "").trim().toLowerCase() : "";
         const groups = new Map();
         let first = -1;
 
         this.syncingLibrary = true;
-        this.TrvLibrary.Clear();
+        TrvLibrary.Clear();
         for (let i = 0; i < this.library.items.length; i++) {
             const item = this.library.items[i];
             const group = this.libraryGroup(item);
@@ -2379,18 +2379,18 @@ export class MainForm extends Form {
                 continue;
             const groupKey = "group:" + group;
             if (!groups.has(group)) {
-                this.TrvLibrary.Add(groupKey, group);
+                TrvLibrary.Add(groupKey, group);
                 groups.set(group, groupKey);
             }
-            this.TrvLibrary.Add("item:" + i, item.name, groupKey);
+            TrvLibrary.Add("item:" + i, item.name, groupKey);
             if (first < 0) first = i;
         }
-        this.TrvLibrary.ExpandAll();
+        TrvLibrary.ExpandAll();
 
         const target = previous >= 0 &&
-                       this.TrvLibrary.Exists("item:" + previous)
+                       TrvLibrary.Exists("item:" + previous)
             ? previous : first;
-        if (target >= 0) this.TrvLibrary.Key = "item:" + target;
+        if (target >= 0) TrvLibrary.Key = "item:" + target;
         this.syncingLibrary = false;
         this.refreshLibraryButtons();
         this.refreshLibraryPreview();
@@ -2403,7 +2403,7 @@ export class MainForm extends Form {
     /* A preview is a page nobody saved: the stamp inserted at the centre of a
      * scratch diagram puts every piece back where the item keeps it. */
     libraryPreviewDiagram() {
-        if (!this.library || !this.TrvLibrary) return null;
+        if (!this.library || !TrvLibrary) return null;
         const index = this.librarySelection();
         if (index < 0 || index >= this.library.items.length) return null;
         const item = this.library.items[index];
@@ -2414,7 +2414,7 @@ export class MainForm extends Form {
     }
 
     refreshLibraryPreview() {
-        if (this.LibraryPreview) this.LibraryPreview.Redraw();
+        if (LibraryPreview) LibraryPreview.Redraw();
     }
 
     LibraryPreview_Draw(p, width, height) {
@@ -2435,12 +2435,12 @@ export class MainForm extends Form {
     }
 
     refreshLibraryButtons() {
-        if (!this.BtnLibraryAdd) return;
+        if (!BtnLibraryAdd) return;
         const hasItem = this.librarySelection() >= 0;
-        this.BtnLibraryAdd.Enabled = this.sel.length > 0;
-        this.BtnLibraryInsert.Enabled = hasItem;
-        this.BtnLibraryDelete.Enabled = hasItem;
-        this.BtnLibraryExport.Enabled = this.library.items.length > 0;
+        BtnLibraryAdd.Enabled = this.sel.length > 0;
+        BtnLibraryInsert.Enabled = hasItem;
+        BtnLibraryDelete.Enabled = hasItem;
+        BtnLibraryExport.Enabled = this.library.items.length > 0;
     }
 
     TrvLibrary_Select() {
@@ -2458,7 +2458,7 @@ export class MainForm extends Form {
             return;
         }
         if (!this.saveLibrary()) return;
-        if (this.TxtLibraryFilter) this.TxtLibraryFilter.Text = "";
+        if (TxtLibraryFilter) TxtLibraryFilter.Text = "";
         this.refreshLibrary(this.library.items.length - 1);
         this.setStatus(Locale.Text("Added {0} to the library.", item.name));
     }
@@ -2496,7 +2496,7 @@ export class MainForm extends Form {
         StencilsForm.show((items, entry) => {
             this.library.addItems(items, entry.name);
             if (!this.saveLibrary()) return;
-            if (this.TxtLibraryFilter) this.TxtLibraryFilter.Text = "";
+            if (TxtLibraryFilter) TxtLibraryFilter.Text = "";
             this.refreshLibrary(this.library.items.length - items.length);
             this.setStatus(Locale.Text("Downloaded {0} shapes from {1}.",
                                        items.length, entry.name));
@@ -2531,7 +2531,7 @@ export class MainForm extends Form {
         }
         this.library.addItems(items, File.Name(path));
         if (!this.saveLibrary()) return;
-        if (this.TxtLibraryFilter) this.TxtLibraryFilter.Text = "";
+        if (TxtLibraryFilter) TxtLibraryFilter.Text = "";
         this.refreshLibrary(this.library.items.length - items.length);
         this.setStatus(Locale.Text("Imported {0} items.", items.length));
     }
@@ -2560,17 +2560,17 @@ export class MainForm extends Form {
 
     LstLayers_Select() {
         if (this.syncingLayers) return;
-        const id = this.LstLayers.Key;
+        const id = LstLayers.Key;
         if (!id || !this.doc.layerById(id)) return;
         this.activeLayer = id;
         this.refreshLayerControls();
         this.refreshActions();
-        this.Canvas.Redraw();
+        Canvas.Redraw();
     }
 
     LstLayers_Activate() {
-        this.TxtLayerName.SetFocus();
-        this.TxtLayerName.SelectAll();
+        TxtLayerName.SetFocus();
+        TxtLayerName.SelectAll();
     }
 
     BtnLayerAdd_Click() {
@@ -2579,8 +2579,8 @@ export class MainForm extends Form {
         this.activeLayer = layer.id;
         this.pushUndo(Locale.Text("Add layer"), before);
         this.refreshAll();
-        this.TxtLayerName.SetFocus();
-        this.TxtLayerName.SelectAll();
+        TxtLayerName.SetFocus();
+        TxtLayerName.SelectAll();
     }
 
     BtnLayerRemove_Click() {
@@ -2607,7 +2607,7 @@ export class MainForm extends Form {
         const layer = this.activeLayerObject();
         if (!layer) return;
         const before = this.snapshot();
-        layer.visible = this.BtnLayerVisible.Active;
+        layer.visible = BtnLayerVisible.Active;
         this.pruneSelection();
         this.pushUndo(Locale.Text("Layer visibility"), before);
         this.refreshAll();
@@ -2618,7 +2618,7 @@ export class MainForm extends Form {
         const layer = this.activeLayerObject();
         if (!layer) return;
         const before = this.snapshot();
-        layer.locked = this.BtnLayerLocked.Active;
+        layer.locked = BtnLayerLocked.Active;
         this.pruneSelection();
         this.pushUndo(Locale.Text("Layer lock"), before);
         this.refreshAll();
@@ -2628,9 +2628,9 @@ export class MainForm extends Form {
         if (this.syncingLayers) return;
         const layer = this.activeLayerObject();
         if (!layer) return;
-        const name = this.TxtLayerName.Text.trim();
+        const name = TxtLayerName.Text.trim();
         if (!name) {
-            this.TxtLayerName.Text = layer.name;
+            TxtLayerName.Text = layer.name;
             return;
         }
         if (name === layer.name) return;
@@ -2911,7 +2911,7 @@ export class MainForm extends Form {
     MnuGrid_Click() {
         if (this.syncingGrid) return;
         this.grid = this.MnuGrid.Value;
-        this.Canvas.Redraw();
+        Canvas.Redraw();
     }
 
     MnuShortcuts_Click() {
@@ -2926,7 +2926,7 @@ export class MainForm extends Form {
 
     BtnFill_Change() {
         if (this.syncingColors || !this.doc) return;
-        const value = this.BtnFill.Value;
+        const value = BtnFill.Value;
         this.defaultFill = value;
         const shapes = this.selectedShapes();
         if (!shapes.length) return;
@@ -2941,7 +2941,7 @@ export class MainForm extends Form {
 
     BtnLine_Change() {
         if (this.syncingColors || !this.doc) return;
-        const value = this.BtnLine.Value;
+        const value = BtnLine.Value;
         this.defaultStroke = value;
         const shapes = this.selectedShapes();
         const edges = this.selectedEdges();
@@ -2964,9 +2964,9 @@ export class MainForm extends Form {
                 const drag = this.drag;
                 this.drag = null;
                 this.guides = null;
-                this.Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
+                Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
                 if (drag.before) this.applySnapshot(drag.before);
-                else this.Canvas.Redraw();
+                else Canvas.Redraw();
             } else {
                 this.select([]);
             }

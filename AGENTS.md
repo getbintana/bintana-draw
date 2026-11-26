@@ -5,6 +5,13 @@ class per form, handlers are `<Control>_<Event>`, and there is no build step.
 The runtime is a separate checkout; `bintana` on the `PATH` is the one this
 project presumes.
 
+Inside a form's instance methods the names its `.form` declares are in scope,
+so the code writes `Canvas.Redraw()`, not `this.Canvas.Redraw()`; everything
+else -- model fields, methods, a control made in code -- keeps `this.`. A
+static factory such as `ConfirmForm.ask` has no form yet and keeps
+`dialog.BtnSave`. The runtime must be one with the form scope
+(`JS_SetFormScopeHandler`).
+
 ```
 bintana .
 bintana . examples/flow.draw
