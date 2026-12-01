@@ -42,8 +42,8 @@ class TestForm extends Form {
             this.failures.push("uncaught: " + e.message + "\n" + (e.stack || ""));
         }
 
-        for (const failure of this.failures) print("  FAIL  " + failure);
-        print("draw selfcheck: " + this.passed + " passed, " +
+        for (const failure of this.failures) Console.WriteLine("  FAIL  " + failure);
+        Console.WriteLine("draw selfcheck: " + this.passed + " passed, " +
               this.failures.length + " failed");
         Application.Quit(this.failures.length ? 1 : 0);
     }
