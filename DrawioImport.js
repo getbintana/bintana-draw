@@ -55,7 +55,7 @@ function cleanText(value) {
     text = new Regex(/&gt;/gi).Replace(text, ">");
     text = new Regex(/&quot;/gi).Replace(text, "\"");
     text = new Regex(/&#39;/gi).Replace(text, "'");
-    return new Regex(/\r/g).Replace(text, "").trim();
+    return text.replaceAll("\r", "").trim();
 }
 
 /* An image cell in an uncompressed draw.io file usually carries its pixels
