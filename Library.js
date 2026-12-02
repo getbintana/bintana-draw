@@ -294,7 +294,7 @@ function entriesFromStencil(root) {
         let xml = entry.xml || "";
         if (!xml) continue;
         if (xml.indexOf("%3C") === 0 || xml.indexOf("%3c") === 0) {
-            xml = decodeURIComponent(xml);
+            xml = Uri.Decode(xml);
         } else if (xml.charAt(0) !== "<") {
             /* Base64 over raw DEFLATE, which is what draw.io writes for a
              * stencil too large to keep as inline XML. */
@@ -363,7 +363,7 @@ export function importLibraryText(text, extension) {
 }
 
 export function importLibrary(path) {
-    const extension = File.Extension(path).toLowerCase();
+    const extension = Path.Extension(path).toLowerCase();
 
     if (extension === "btlib" || extension === "draw")
         return importLibraryText(File.Load(path), extension);

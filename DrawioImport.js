@@ -18,7 +18,7 @@
 function attrNumber(node, name, fallback) {
     const value = node.Attr(name);
     if (value === null || value === "") return fallback;
-    const n = parseFloat(value);
+    const n = Number.parseFloat(value);
     return (n === n && n !== Infinity && n !== -Infinity) ? n : fallback;
 }
 
@@ -46,16 +46,16 @@ function styleMap(style) {
 function cleanText(value) {
     if (!value) return "";
     let text = String(value);
-    text = text.replace(/<br\s*\/?>/gi, "\n");
-    text = text.replace(/<\/div\s*>/gi, "\n");
-    text = text.replace(/<[^>]*>/g, "");
-    text = text.replace(/&nbsp;/gi, " ");
-    text = text.replace(/&amp;/gi, "&");
-    text = text.replace(/&lt;/gi, "<");
-    text = text.replace(/&gt;/gi, ">");
-    text = text.replace(/&quot;/gi, "\"");
-    text = text.replace(/&#39;/gi, "'");
-    return text.replace(/\r/g, "").trim();
+    text = new Regex(/<br\s*\/?>/gi).Replace(text, "\n");
+    text = new Regex(/<\/div\s*>/gi).Replace(text, "\n");
+    text = new Regex(/<[^>]*>/g).Replace(text, "");
+    text = new Regex(/&nbsp;/gi).Replace(text, " ");
+    text = new Regex(/&amp;/gi).Replace(text, "&");
+    text = new Regex(/&lt;/gi).Replace(text, "<");
+    text = new Regex(/&gt;/gi).Replace(text, ">");
+    text = new Regex(/&quot;/gi).Replace(text, "\"");
+    text = new Regex(/&#39;/gi).Replace(text, "'");
+    return new Regex(/\r/g).Replace(text, "").trim();
 }
 
 /* An image cell in an uncompressed draw.io file usually carries its pixels
@@ -228,17 +228,17 @@ function importModel(model) {
         const stroke = (kind === "text" || kind === "image")
             ? "rgba(0,0,0,0)" : colour(map, "strokeColor", "#000000");
         const textColor = colour(map, "fontColor", "#000000");
-        const fontValue = parseFloat(map.fontSize || "12");
+        const fontValue = Number.parseFloat(map.fontSize || "12");
         const fontSize = (fontValue === fontValue) ? fontValue : 12;
-        const arcSize = parseFloat(map.arcSize || "15");
+        const arcSize = Number.parseFloat(map.arcSize || "15");
         const radius = Math.max(0, Math.min(
             Math.min(rect.w, rect.h) / 2,
-            isNaN(arcSize) ? 12 : Math.min(rect.w, rect.h) * arcSize / 100));
+            Number.isNaN(Number(arcSize)) ? 12 : Math.min(rect.w, rect.h) * arcSize / 100));
 
-        const shapeWidth = parseFloat(map.strokeWidth || "1.5");
-        const fontStyle = parseInt(map.fontStyle || "0", 10);
+        const shapeWidth = Number.parseFloat(map.strokeWidth || "1.5");
+        const fontStyle = Number.parseInt(map.fontStyle || "0", 10);
         const geometry = cell.node.Find("mxGeometry");
-        const rotationValue = parseFloat(
+        const rotationValue = Number.parseFloat(
             map.rotation || (geometry && geometry.Attr("rotation")) || "0");
         const oldGroup = groupOf(cell, byId);
         let group = "";
@@ -277,14 +277,14 @@ function importModel(model) {
 
         const style = node.Attr("style") || "";
         const map = styleMap(style);
-        const fontValue = parseFloat(map.fontSize || "11");
+        const fontValue = Number.parseFloat(map.fontSize || "11");
         const fontSize = (fontValue === fontValue) ? fontValue : 11;
         const edgeCell = byId.get(node.Attr("id"));
         const layer = edgeCell
             ? (layerMap.get(layerOf(edgeCell, byId)) || diagram.layers[0].id)
             : diagram.layers[0].id;
-        const edgeWidth = parseFloat(map.strokeWidth || "2");
-        const fontStyle = parseInt(map.fontStyle || "0", 10);
+        const edgeWidth = Number.parseFloat(map.strokeWidth || "2");
+        const fontStyle = Number.parseInt(map.fontStyle || "0", 10);
         const geometry = node.Find("mxGeometry");
         const waypoints = [];
         if (geometry) {
@@ -346,8 +346,8 @@ function importModel(model) {
 }
 
 function stylePort(map, xKey, yKey) {
-    const x = parseFloat(map[xKey]);
-    const y = parseFloat(map[yKey]);
+    const x = Number.parseFloat(map[xKey]);
+    const y = Number.parseFloat(map[yKey]);
     if (x !== x || y !== y) return null;
     return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
 }
@@ -361,7 +361,7 @@ export class DrawioImport {
         try {
             /* Base64 carries no whitespace; a hand-wrapped page may still
              * have some, and `FromBase64` refuses it. */
-            const bytes = Bytes.FromBase64(text.replace(/\s+/g, ""));
+            const bytes = Bytes.FromBase64(new Regex(/\s+/g).Replace(text, ""));
             let xml;
             try {
                 xml = Zlib.Decompress(bytes, { Raw: true }).ToText();
@@ -370,7 +370,7 @@ export class DrawioImport {
             }
             xml = xml.trim();
             if (xml.indexOf("%3C") === 0 || xml.indexOf("%3c") === 0)
-                xml = decodeURIComponent(xml);
+                xml = Uri.Decode(xml);
             return xml.trim();
         } catch (e) {
             throw new Error(Locale.Text("This compressed draw.io content could not be read. Export it as uncompressed XML and open that."));

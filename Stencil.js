@@ -21,7 +21,7 @@ const DEFAULT_H = 100;
 function attrNumber(node, name, fallback) {
     const value = node.Attr(name);
     if (value === null || value === "") return fallback;
-    const n = parseFloat(value);
+    const n = Number.parseFloat(value);
     return (n === n && n !== Infinity && n !== -Infinity) ? n : fallback;
 }
 
@@ -314,7 +314,7 @@ function parseDrawing(node, width, height, state, parts, stack) {
         case "dashpattern": {
             const pattern = child.Attr("pattern") || "";
             state.dash = pattern === "none" || pattern === ""
-                ? [] : pattern.split(/\s+/).map(Number).filter((n) => n > 0);
+                ? [] : new Regex(/\s+/).Split(pattern).map(Number).filter((n) => n > 0);
             break;
         }
         case "linejoin":

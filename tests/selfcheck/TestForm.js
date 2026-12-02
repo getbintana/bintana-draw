@@ -143,7 +143,7 @@ class TestForm extends Form {
         this.eq("undo took their connector too", fm.doc.edges.length, 1);
 
         /* A file, out and back in. */
-        const file = File.Join(Application.Directory, "roundtrip.draw");
+        const file = Path.Join(Application.Directory, "roundtrip.draw");
         this.check("the diagram was written", fm.writeDocument(file));
         this.eq("it is no longer modified", fm.undo.Modified, false);
 
@@ -182,8 +182,8 @@ class TestForm extends Form {
 
         /* The two exports run the same Draw against a file. They need no
          * window of their own, but they do need the shapes on the canvas. */
-        const png = File.Join(Application.Directory, "export.png");
-        const pdf = File.Join(Application.Directory, "export.pdf");
+        const png = Path.Join(Application.Directory, "export.png");
+        const pdf = Path.Join(Application.Directory, "export.pdf");
         fm.exporting = true;
         fm.Canvas.Save(png, 400, 300);
         fm.Canvas.SavePdf(pdf, 400, 300);
@@ -431,7 +431,7 @@ class TestForm extends Form {
 
         /* Opening it through the window must not pretend the .drawio is a
          * .draw: Save would overwrite the original with JSON. */
-        const source = File.Join(Application.Directory, "import.drawio");
+        const source = Path.Join(Application.Directory, "import.drawio");
         File.Save(source, xml);
         fm.resetDocument();
         const loaded = fm.openDocument(source);
@@ -446,7 +446,7 @@ class TestForm extends Form {
                 fm.undo.Modified, false);
 
         /* The first Save goes to a .draw, and then the .draw is the document. */
-        const target = File.Join(Application.Directory, "imported.draw");
+        const target = Path.Join(Application.Directory, "imported.draw");
         this.check("draw.io: the import saves as a diagram", fm.writeDocument(target));
         this.eq("draw.io: the imported source is forgotten", fm.importedFrom, "");
         this.eq("draw.io: the new path is the diagram", fm.path, target);
@@ -454,7 +454,7 @@ class TestForm extends Form {
         File.Delete(target);
 
         /* A multi-page draw.io file becomes a multi-page book. */
-        const multi = File.Join(Application.Directory, "two.drawio");
+        const multi = Path.Join(Application.Directory, "two.drawio");
         File.Save(multi, twoPages);
         fm.resetDocument();
         fm.openDocument(multi);
@@ -615,7 +615,7 @@ class TestForm extends Form {
         this.eq("pages: the second page kept its layers", fm.doc.layers.length, 2);
 
         /* The file holds every page, and which one was open. */
-        const file = File.Join(Application.Directory, "pages.draw");
+        const file = Path.Join(Application.Directory, "pages.draw");
         this.check("pages: the book was written", fm.writeDocument(file));
         fm.resetDocument();
         fm.openDocument(file);
@@ -947,7 +947,7 @@ class TestForm extends Form {
         this.eq("lines: undo paste", fm.doc.edges.length, 2);
 
         /* The file keeps the free line and its endpoints. */
-        const file = File.Join(Application.Directory, "lines.draw");
+        const file = Path.Join(Application.Directory, "lines.draw");
         fm.writeDocument(file);
         fm.resetDocument();
         fm.openDocument(file);
@@ -1109,7 +1109,7 @@ class TestForm extends Form {
                    Math.abs(cx * cx + cy * cy - 1) < 0.05);
 
         /* All of them paint without a throw. */
-        const png = File.Join(Application.Directory, "shapes.png");
+        const png = Path.Join(Application.Directory, "shapes.png");
         fm.exporting = true;
         fm.Canvas.Save(png, 1100, 700);
         fm.exporting = false;
@@ -1206,7 +1206,7 @@ class TestForm extends Form {
 
     images(fm) {
         fm.resetDocument();
-        const libraryFile = File.Join(Application.Directory, "test-library.btlib");
+        const libraryFile = Path.Join(Application.Directory, "test-library.btlib");
         fm.libraryPath = () => libraryFile;
         if (File.Exists(libraryFile)) File.Delete(libraryFile);
         fm.panX = 0;
@@ -1214,7 +1214,7 @@ class TestForm extends Form {
         fm.zoom = 1;
 
         const data = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-        const file = File.Join(Application.Directory, "test-image.png");
+        const file = Path.Join(Application.Directory, "test-image.png");
         File.SaveBytes(file, Bytes.FromBase64(data));
         fm.insertImage(file);
 
@@ -1358,7 +1358,7 @@ class TestForm extends Form {
         this.eq("stencil: the file keeps the vector",
                 round.shapes[0].vector.parts.length, 1);
 
-        const file = File.Join(Application.Directory, "test-stencil.xml");
+        const file = Path.Join(Application.Directory, "test-stencil.xml");
         File.Save(file, xml);
         const imported = importLibrary(file);
         this.eq("stencil: an .xml set imports", imported.length, 4);
@@ -1375,7 +1375,7 @@ class TestForm extends Form {
                    STENCIL_SETS.some((entry) => entry.id === "kubernetes") &&
                    STENCIL_SETS.some((entry) => entry.id === "ibm_cloud"));
 
-        const mx = File.Join(Application.Directory, "test-stencil.mxlibrary");
+        const mx = Path.Join(Application.Directory, "test-stencil.mxlibrary");
         File.Save(mx, '<mxlibrary>[{"title":"Mx Star","xml":"&lt;shape name=&apos;Star&apos; w=&apos;100&apos; h=&apos;100&apos;&gt;&lt;background&gt;&lt;path&gt;&lt;move x=&apos;50&apos; y=&apos;0&apos;/&gt;&lt;line x=&apos;100&apos; y=&apos;50&apos;/&gt;&lt;line x=&apos;50&apos; y=&apos;100&apos;/&gt;&lt;line x=&apos;0&apos; y=&apos;50&apos;/&gt;&lt;close/&gt;&lt;/path&gt;&lt;/background&gt;&lt;foreground&gt;&lt;fillstroke/&gt;&lt;/foreground&gt;&lt;/shape&gt;"}]</mxlibrary>');
         const mxItems = importLibrary(mx);
         this.eq("stencil: an mxlibrary shape imports", mxItems.length, 1);
@@ -1420,7 +1420,7 @@ class TestForm extends Form {
 
     library(fm) {
         fm.resetDocument();
-        const libraryFile = File.Join(Application.Directory, "test-library.btlib");
+        const libraryFile = Path.Join(Application.Directory, "test-library.btlib");
         fm.libraryPath = () => libraryFile;
         if (File.Exists(libraryFile)) File.Delete(libraryFile);
         fm.library = new ShapeLibrary();
@@ -1476,7 +1476,7 @@ class TestForm extends Form {
                 fm.doc.shapes.length, before);
 
         /* The library file and the importer. */
-        const file = File.Join(Application.Directory, "test.btlib");
+        const file = Path.Join(Application.Directory, "test.btlib");
         File.SaveJson(file, fm.library.toJSON());
         const imported = importLibrary(file);
         this.eq("library: a .btlib round-trips", imported.length, 1);
@@ -1485,7 +1485,7 @@ class TestForm extends Form {
                 imported[0].group, Locale.Text("My shapes"));
         File.Delete(file);
 
-        const mx = File.Join(Application.Directory, "test.mxlibrary");
+        const mx = Path.Join(Application.Directory, "test.mxlibrary");
         File.Save(mx, '<mxlibrary>[{"title":"Stencil","xml":"&lt;mxGraphModel&gt;&lt;root&gt;&lt;mxCell id=&apos;0&apos;/&gt;&lt;mxCell id=&apos;1&apos; parent=&apos;0&apos;/&gt;&lt;mxCell id=&apos;a&apos; value=&apos;Stamp&apos; vertex=&apos;1&apos; parent=&apos;1&apos;&gt;&lt;mxGeometry x=&apos;0&apos; y=&apos;0&apos; width=&apos;80&apos; height=&apos;40&apos; as=&apos;geometry&apos;/&gt;&lt;/mxCell&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;"}]</mxlibrary>');
         const stencil = importLibrary(mx);
         this.eq("library: an mxlibrary imports", stencil.length, 1);
@@ -1495,7 +1495,7 @@ class TestForm extends Form {
 
         /* An entry too large for inline XML is Base64 over raw DEFLATE of the
          * percent-encoded XML -- what draw.io writes. */
-        const mxPacked = File.Join(Application.Directory, "test-packed.mxlibrary");
+        const mxPacked = Path.Join(Application.Directory, "test-packed.mxlibrary");
         File.Save(mxPacked, '<mxlibrary>[{"title":"Packed","xml":"jZBBDsIgEEVPM3sEF+5RuzLxChOZFCJIQ7HS20sArV00cUEy/33mwwwI6VIXcNAXr8iCOIGQwftYK5ckWQucGQXiCJyzfICfN9xdcdmAgR7xnwasDRPaJ1VyxdudVGZjRDc0m0KktPlEQS2/I+8ohjlfSb8fYPNKvYyKupJDQ5pMr1vivjEcq+6/qcssuWjjfOSytuKttvoG"}]</mxlibrary>');
         const packedItems = importLibrary(mxPacked);
         this.eq("library: a compressed mxlibrary imports", packedItems.length, 1);
@@ -1503,7 +1503,7 @@ class TestForm extends Form {
         this.eq("library: and its shape", packedItems[0].shapes.length, 1);
         File.Delete(mxPacked);
 
-        const dio = File.Join(Application.Directory, "test.drawio");
+        const dio = Path.Join(Application.Directory, "test.drawio");
         File.Save(dio, '<mxfile><diagram><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="Imported" vertex="1" parent="1"><mxGeometry x="0" y="0" width="90" height="50" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>');
         const fromDiagram = importLibrary(dio);
         this.eq("library: a draw.io diagram imports", fromDiagram.length, 1);

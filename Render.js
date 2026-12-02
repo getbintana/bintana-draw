@@ -203,13 +203,13 @@ function shapePath(p, s) {
 
 function vectorCommands(d) {
     if (vectorPathCache.has(d)) return vectorPathCache.get(d);
-    const tokens = d.match(/[MLCQZ]|[-+]?(?:\d*\.?\d+)(?:[eE][-+]?\d+)?/g) || [];
+    const tokens = new Regex(/[MLCQZ]|[-+]?(?:\d*\.?\d+)(?:[eE][-+]?\d+)?/).Matches(d).map((m) => m.Value);
     const commands = [];
     let i = 0;
     let command = "";
     while (i < tokens.length) {
         const token = tokens[i];
-        if (/[MLCQZ]/.test(token)) {
+        if (new Regex(/[MLCQZ]/).IsMatch(token)) {
             command = token;
             i++;
             if (command === "Z") {
@@ -218,19 +218,19 @@ function vectorCommands(d) {
             }
         }
         if (command === "M" && i + 1 < tokens.length) {
-            commands.push(["M", parseFloat(tokens[i]), parseFloat(tokens[i + 1])]);
+            commands.push(["M", Number.parseFloat(tokens[i]), Number.parseFloat(tokens[i + 1])]);
             i += 2;
         } else if (command === "L" && i + 1 < tokens.length) {
-            commands.push(["L", parseFloat(tokens[i]), parseFloat(tokens[i + 1])]);
+            commands.push(["L", Number.parseFloat(tokens[i]), Number.parseFloat(tokens[i + 1])]);
             i += 2;
         } else if (command === "Q" && i + 3 < tokens.length) {
-            commands.push(["Q", parseFloat(tokens[i]), parseFloat(tokens[i + 1]),
-                           parseFloat(tokens[i + 2]), parseFloat(tokens[i + 3])]);
+            commands.push(["Q", Number.parseFloat(tokens[i]), Number.parseFloat(tokens[i + 1]),
+                           Number.parseFloat(tokens[i + 2]), Number.parseFloat(tokens[i + 3])]);
             i += 4;
         } else if (command === "C" && i + 5 < tokens.length) {
-            commands.push(["C", parseFloat(tokens[i]), parseFloat(tokens[i + 1]),
-                           parseFloat(tokens[i + 2]), parseFloat(tokens[i + 3]),
-                           parseFloat(tokens[i + 4]), parseFloat(tokens[i + 5])]);
+            commands.push(["C", Number.parseFloat(tokens[i]), Number.parseFloat(tokens[i + 1]),
+                           Number.parseFloat(tokens[i + 2]), Number.parseFloat(tokens[i + 3]),
+                           Number.parseFloat(tokens[i + 4]), Number.parseFloat(tokens[i + 5])]);
             i += 6;
         } else {
             i++;
@@ -254,16 +254,16 @@ function colorWithAlpha(color, alpha) {
     if (alpha === undefined || alpha >= 1) return color;
     if (alpha <= 0) return "rgba(0,0,0,0)";
     if (typeof color !== "string") return color;
-    if (/^#[0-9a-f]{6}$/i.test(color)) {
-        const r = parseInt(color.slice(1, 3), 16);
-        const g = parseInt(color.slice(3, 5), 16);
-        const b = parseInt(color.slice(5, 7), 16);
+    if (new Regex(/^#[0-9a-f]{6}$/i).IsMatch(color)) {
+        const r = Number.parseInt(color.slice(1, 3), 16);
+        const g = Number.parseInt(color.slice(3, 5), 16);
+        const b = Number.parseInt(color.slice(5, 7), 16);
         return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
     }
-    if (/^#[0-9a-f]{3}$/i.test(color)) {
-        const r = parseInt(color[1] + color[1], 16);
-        const g = parseInt(color[2] + color[2], 16);
-        const b = parseInt(color[3] + color[3], 16);
+    if (new Regex(/^#[0-9a-f]{3}$/i).IsMatch(color)) {
+        const r = Number.parseInt(color[1] + color[1], 16);
+        const g = Number.parseInt(color[2] + color[2], 16);
+        const b = Number.parseInt(color[3] + color[3], 16);
         return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
     }
     return color;

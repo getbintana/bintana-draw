@@ -43,10 +43,10 @@ function clamp(value, low, high) {
  * file, and the two are the same colour to the painter. */
 function colorButtonValue(color) {
     if (typeof color === "string" && color.length === 7 && color[0] === "#") {
-        const r = parseInt(color.slice(1, 3), 16);
-        const g = parseInt(color.slice(3, 5), 16);
-        const b = parseInt(color.slice(5, 7), 16);
-        if (!isNaN(r) && !isNaN(g) && !isNaN(b))
+        const r = Number.parseInt(color.slice(1, 3), 16);
+        const g = Number.parseInt(color.slice(3, 5), 16);
+        const b = Number.parseInt(color.slice(5, 7), 16);
+        if (!Number.isNaN(Number(r)) && !Number.isNaN(Number(g)) && !Number.isNaN(Number(b)))
             return "rgb(" + r + "," + g + "," + b + ")";
     }
     return color;
@@ -67,7 +67,7 @@ function rectsIntersect(a, b) {
 }
 
 function isImagePath(path) {
-    const extension = File.Extension(path).toLowerCase();
+    const extension = Path.Extension(path).toLowerCase();
     return ["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff",
             "svg"].indexOf(extension) >= 0;
 }
@@ -403,7 +403,7 @@ export class MainForm extends Form {
     BtnToolArrow_Click()      { this.toolButtonClicked("arrow", BtnToolArrow); }
 
     ActImage_Execute() {
-        const folder = this.path ? File.Directory(this.path)
+        const folder = this.path ? Path.Parent(this.path)
                                  : Application.Directory;
         Dialog.OpenFile(Locale.Text("Insert image"), {
             Folder: folder,
@@ -851,7 +851,7 @@ export class MainForm extends Form {
         this.select([shape.id]);
         this.pushUndo(Locale.Text("Insert image"), before);
         this.refreshAll();
-        this.setStatus(Locale.Text("Inserted {0}.", File.Name(path)));
+        this.setStatus(Locale.Text("Inserted {0}.", Path.Name(path)));
     }
 
     /* ------------------------------------------------------------- pointers */
@@ -1789,8 +1789,8 @@ export class MainForm extends Form {
     openDocument(path) {
         let book;
         let pages = 0;
-        const isDrawio = File.IsExtension(path, "drawio") ||
-                         File.IsExtension(path, "xml");
+        const isDrawio = Path.IsExtension(path, "drawio") ||
+                         Path.IsExtension(path, "xml");
 
         try {
             if (isDrawio) {
@@ -1820,11 +1820,11 @@ export class MainForm extends Form {
         if (isDrawio) {
             if (pages > 1)
                 this.setStatus(Locale.Text("Imported {0} pages from {1}",
-                                           pages, File.Name(path)));
+                                           pages, Path.Name(path)));
             else
-                this.setStatus(Locale.Text("Imported {0}", File.Name(path)));
+                this.setStatus(Locale.Text("Imported {0}", Path.Name(path)));
         } else {
-            this.setStatus(Locale.Text("Opened {0}", File.Name(path)));
+            this.setStatus(Locale.Text("Opened {0}", Path.Name(path)));
         }
         this.refreshAll();
         return this.doc;
@@ -1843,7 +1843,7 @@ export class MainForm extends Form {
         this.undo.MarkClean();
         this.refreshActions();
         this.refreshTitle();
-        this.setStatus(Locale.Text("Saved {0}", File.Name(path)));
+        this.setStatus(Locale.Text("Saved {0}", Path.Name(path)));
         return true;
     }
 
@@ -1855,10 +1855,10 @@ export class MainForm extends Form {
 
     saveAs(after) {
         const source = this.path || this.importedFrom;
-        const folder = source ? File.Directory(source) : Application.Directory;
+        const folder = source ? Path.Parent(source) : Application.Directory;
         let name = "diagram.draw";
-        if (this.path) name = File.Name(this.path);
-        else if (this.importedFrom) name = File.BaseName(this.importedFrom) + ".draw";
+        if (this.path) name = Path.Name(this.path);
+        else if (this.importedFrom) name = Path.Stem(this.importedFrom) + ".draw";
         Dialog.SaveFile(Locale.Text("Save diagram"), {
             Folder: folder,
             Name: name,
@@ -1868,7 +1868,7 @@ export class MainForm extends Form {
             let path = chosen;
             /* The document format is .draw, and only .draw: a Save As that
              * named the imported .drawio would overwrite it with JSON. */
-            if (!File.IsExtension(path, "draw")) path += ".draw";
+            if (!Path.IsExtension(path, "draw")) path += ".draw";
             if (this.writeDocument(path) && after) after();
         });
     }
@@ -1880,8 +1880,8 @@ export class MainForm extends Form {
             return;
         }
 
-        const base = this.path ? File.BaseName(this.path) : "diagram";
-        const folder = this.path ? File.Directory(this.path) : Application.Directory;
+        const base = this.path ? Path.Stem(this.path) : "diagram";
+        const folder = this.path ? Path.Parent(this.path) : Application.Directory;
         const title = kind === "png"
             ? Locale.Text("Export PNG")
             : Locale.Text("Export PDF");
@@ -1895,7 +1895,7 @@ export class MainForm extends Form {
             Filters: [[filter, "*." + kind]],
         }, (chosen) => {
             let path = chosen;
-            if (!File.IsExtension(path, kind)) path += "." + kind;
+            if (!Path.IsExtension(path, kind)) path += "." + kind;
             this.exporting = true;
             let written = false;
             try {
@@ -1913,7 +1913,7 @@ export class MainForm extends Form {
                 Canvas.Redraw();
             }
             if (written)
-                this.setStatus(Locale.Text("Exported {0}", File.Name(path)));
+                this.setStatus(Locale.Text("Exported {0}", Path.Name(path)));
         });
     }
 
@@ -1987,9 +1987,9 @@ export class MainForm extends Form {
 
     refreshTitle() {
         if (!this.undo) return;
-        const name = this.path ? File.Name(this.path)
+        const name = this.path ? Path.Name(this.path)
                    : this.importedFrom
-                       ? Locale.Text("Imported {0}", File.Name(this.importedFrom))
+                       ? Locale.Text("Imported {0}", Path.Name(this.importedFrom))
                        : Locale.Text("Untitled");
         const mark = this.undo.Modified ? "• " : "";
         const page = this.book && this.book.pages.length > 1
@@ -2335,7 +2335,7 @@ export class MainForm extends Form {
     /* -------------------------------------------------------------- library */
 
     libraryPath() {
-        return File.Join(Application.ConfigDirectory, "library.btlib");
+        return Path.Join(Application.ConfigDirectory, "library.btlib");
     }
 
     saveLibrary() {
@@ -2352,7 +2352,7 @@ export class MainForm extends Form {
         if (!TrvLibrary) return -1;
         const key = TrvLibrary.Key;
         if (!key || key.indexOf("item:") !== 0) return -1;
-        const index = parseInt(key.slice(5), 10);
+        const index = Number.parseInt(key.slice(5), 10);
         return index >= 0 && index < this.library.items.length ? index : -1;
     }
 
@@ -2504,7 +2504,7 @@ export class MainForm extends Form {
     }
 
     BtnLibraryImport_Click() {
-        const folder = this.path ? File.Directory(this.path)
+        const folder = this.path ? Path.Parent(this.path)
                                  : Application.Directory;
         Dialog.OpenFile(Locale.Text("Import library"), {
             Folder: folder,
@@ -2529,7 +2529,7 @@ export class MainForm extends Form {
             this.setStatus(Locale.Text("The library is empty."));
             return;
         }
-        this.library.addItems(items, File.Name(path));
+        this.library.addItems(items, Path.Name(path));
         if (!this.saveLibrary()) return;
         if (TxtLibraryFilter) TxtLibraryFilter.Text = "";
         this.refreshLibrary(this.library.items.length - items.length);
@@ -2538,17 +2538,17 @@ export class MainForm extends Form {
 
     BtnLibraryExport_Click() {
         if (!this.library.items.length) return;
-        const folder = this.path ? File.Directory(this.path)
+        const folder = this.path ? Path.Parent(this.path)
                                  : Application.Directory;
         Dialog.SaveFile(Locale.Text("Export library"), {
             Folder: folder, Name: "library.btlib",
             Filters: [[Locale.Text("Bintana Draw library"), "*.btlib"]],
         }, (chosen) => {
             let path = chosen;
-            if (!File.IsExtension(path, "btlib")) path += ".btlib";
+            if (!Path.IsExtension(path, "btlib")) path += ".btlib";
             try {
                 File.SaveJson(path, this.library.toJSON());
-                this.setStatus(Locale.Text("Exported {0}", File.Name(path)));
+                this.setStatus(Locale.Text("Exported {0}", Path.Name(path)));
             } catch (e) {
                 Message.Error(Locale.Text("Cannot save {0}: {1}"),
                               path, e.message);
@@ -2672,7 +2672,7 @@ export class MainForm extends Form {
 
     ActOpen_Execute() {
         this.guard(() => {
-            const folder = this.path ? File.Directory(this.path)
+            const folder = this.path ? Path.Parent(this.path)
                                      : Application.Directory;
             Dialog.OpenFile(Locale.Text("Open diagram"), {
                 Folder: folder,
