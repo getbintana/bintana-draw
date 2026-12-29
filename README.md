@@ -65,6 +65,9 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Typing** — with one thing selected, any letter starts its text. Zoom is
   Ctrl with `+`, `-` and `0`; those keys alone zoom only with nothing selected.
 - **Several in a row** — double-click a tool to keep it in hand until Escape.
+- **Recovery** — unsaved work is copied every few seconds under the
+  application's data folder. If the program ends without closing, the next
+  window offers it back; your own file is not touched until you save.
 - **Pages** — tabs under the canvas. Double-click one to rename it, drag it to
   reorder, right-click for the rest; Ctrl+PageUp and Ctrl+PageDown go from one
   to the next. Every page has its own layers and shapes; the whole book is
@@ -204,6 +207,7 @@ Gestures.js      what each kind of drag does, and the preview it paints
 ShapeCatalog.js  default sizes and the names of the shapes
 QuickConnect.js  the arrows around a shape, and where the next one goes
 Typing.js        the character a key name writes, accents included
+Recovery.js      the copy of unsaved work, and whose it is
 SidePanels.js    the page tabs and the layer rows, edited in place
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar

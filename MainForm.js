@@ -100,6 +100,12 @@ export class MainForm extends Form {
     strip  = null;
     layers = null;
     clipboard = null;
+    recovery  = null;
+    recoveryTimer = null;
+    lateOffer = null;
+    /* Something changed since the copy was last written. */
+    copyDue   = false;
+    copyFailed = false;
     pasteCount = 0;
 
     defaultFill   = DEFAULT_FILL_COLOR;
@@ -148,7 +154,13 @@ export class MainForm extends Form {
 
         this.undo = new UndoStack();
         this.undo.Limit = 120;
+        this.recovery = new Recovery(
+            Path.Join(Application.DataDirectory, "recovery"));
+        this.recoveryTimer = Timer.Every(RECOVERY_BEAT,
+                                         () => this.keepCopy(Date.now()));
         this.undo.OnChange = () => {
+            this.copyDue = true;
+            if (!this.undo.Modified) this.dropCopy();
             this.refreshActions();
             this.refreshTitle();
         };
@@ -235,7 +247,12 @@ export class MainForm extends Form {
             this.fitCanvas();
             Canvas.SetFocus();
             this.fitPending();
+            this.offerCopy();
         });
+        /* A window that has just died still looks alive, and opening the
+         * program again at once is what a person does. */
+        this.lateOffer = Timer.After(RECOVERY_STALE + RECOVERY_BEAT,
+                                     () => this.offerCopy());
     }
 
     /*
@@ -283,7 +300,13 @@ export class MainForm extends Form {
         /* What is in the open editor is part of the document: asked before it
          * lands, a new diagram with one label typed would close untouched. */
         if (this.editing && !this.forceClose) this.commitEdit();
-        if (this.forceClose || !this.undo.Modified) return false;
+        if (this.forceClose || !this.undo.Modified) {
+            this.recoveryTimer.Stop();
+            this.lateOffer.Stop();
+            this.dropCopy();
+            this.recovery.release();
+            return false;
+        }
         this.guard(() => {
             this.forceClose = true;
             this.Close();
@@ -1292,6 +1315,92 @@ export class MainForm extends Form {
         this.panY = 40;
         this.clearNotice();
         this.refreshAll();
+    }
+
+    /* ------------------------------------------------------------- recovery */
+
+    /* Every few seconds while there is something unsaved. A disk that refuses
+     * is said once: a person who believes there is a copy saves less. */
+    keepCopy(now) {
+        try {
+            if (this.undo.Modified && this.copyDue && !this.drag) {
+                this.recovery.keep(this.book.toJSON(), this.path,
+                                   this.importedFrom, now);
+                this.copyDue = false;
+                this.copyFailed = false;
+            } else {
+                this.recovery.beat(now);
+            }
+        } catch (e) {
+            Logger.Warning("recovery: " + e.message);
+            if (!this.copyFailed)
+                this.setStatus(Locale.Text("No recovery copy can be written: {0}",
+                                           e.message));
+            this.copyFailed = true;
+        }
+    }
+
+    dropCopy() {
+        try {
+            this.recovery.clear();
+        } catch (e) {
+            Logger.Warning("recovery: " + e.message);
+        }
+    }
+
+    offerCopy() {
+        /* Not over a label being typed or a shape on its way. */
+        if (this.editing || this.drag) {
+            this.lateOffer = Timer.After(RECOVERY_BEAT, () => this.offerCopy());
+            return;
+        }
+        if (this.recovery.claimed) return;
+        try {
+            const now = Date.now();
+            const copy = this.recovery.abandoned(now)[0];
+            if (!copy) return;
+            this.recovery.claim(copy.id, now);
+            this.askAboutCopy(copy);
+        } catch (e) {
+            Logger.Warning("recovery: " + e.message);
+        }
+    }
+
+    askAboutCopy(copy) {
+        const from = copy.path || copy.importedFrom;
+        ConfirmForm.ask(
+            Locale.Text("Recover the diagram?"),
+            Locale.Text("{0} was not saved when the program ended. There is a copy from {1}. Cancel leaves it for the next time.",
+                        from ? Path.Name(from) : Locale.Text("Untitled"),
+                        Locale.Date(new Date(copy.saved), "DateTime")),
+            Locale.Text("Recover"),
+            () => this.guard(() => this.recoverCopy(copy)),
+            Locale.Text("Discard"),
+            () => {
+                this.recovery.remove(copy.id);
+                this.offerCopy();
+            });
+    }
+
+    /* The file as it was saved comes first and the copy is a change to it, so
+     * the title says it is unsaved and one undo shows what the file has. */
+    recoverCopy(copy) {
+        const there = copy.path && File.Exists(copy.path);
+        if (!there || !this.openDocument(copy.path)) {
+            this.resetDocument();
+            this.path = copy.path;
+            this.importedFrom = copy.importedFrom;
+        }
+        const before = this.snapshot();
+        this.applySnapshot(JSON.stringify(copy.book));
+        this.pushUndo(Locale.Text("Recover"), before);
+        this.pendingFit = true;
+        this.fitPending();
+
+        /* This window's own copy is on the disk before the old one goes. */
+        this.keepCopy(Date.now());
+        if (!this.copyFailed) this.recovery.remove(copy.id);
+        this.setStatus(Locale.Text("Recovered. Save it to keep it."));
     }
 
     openDocument(path) {

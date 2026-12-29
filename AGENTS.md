@@ -49,6 +49,8 @@ BINTANA=/path/to/build/bintana tests/run.sh
   is under a point, where the next shape goes. The drag is `quick` in
   `Gestures.js`.
 - `Typing.js` — from the key name `KeyPress` gives to the character it writes.
+- `Recovery.js` — the copy of unsaved work and the mark that says its window is
+  alive. `MainForm` decides when to keep, drop and offer it.
 - `SidePanels.js` — `PageStrip` and `LayerList`: rows made in code, with a name
   that turns into a field. They report to an `owner`; the document and the undo
   step stay in `MainForm`.
@@ -200,6 +202,13 @@ BINTANA=/path/to/build/bintana tests/run.sh
   must remember the page too, as `hovered()` does with `hoverDoc`.
 - **A gesture that draws ends in `toolDone()`, not `chooseTool("select")`**, or a
   tool kept in hand is put down.
+- **A recovery copy is another window's until its mark goes stale.** Two windows
+  are two processes that cannot see each other, so each writes the time every
+  `RECOVERY_BEAT`. A program reopened at once finds the mark still fresh, which
+  is why `Form_Open` asks a second time later.
+- **A recovered copy is an undo step over the saved file**, so `Modified` is true
+  with nothing else to track. The old copy is deleted after the new one is on
+  the disk, never before.
 - **A `Button` never raises `DblClick`.** It keeps the press for its own click,
   so `PageStrip` counts two clicks. `Click()` from a test does not show this.
 - **Ctrl+PageUp is an action, not a `Form_KeyPress`.** A focused `Scroller`

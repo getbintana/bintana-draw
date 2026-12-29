@@ -995,3 +995,18 @@ msgstr "La herramienta queda fija. Escape la suelta."
 
 msgid "Add connected shape"
 msgstr "Agregar forma conectada"
+
+msgid "Recover the diagram?"
+msgstr "¿Recuperar el diagrama?"
+
+msgid "{0} was not saved when the program ended. There is a copy from {1}. Cancel leaves it for the next time."
+msgstr "{0} no estaba guardado cuando se cerró el programa. Hay una copia del {1}. Cancelar la deja para la próxima vez."
+
+msgid "Recover"
+msgstr "Recuperar"
+
+msgid "Recovered. Save it to keep it."
+msgstr "Recuperado. Guardalo para conservarlo."
+
+msgid "No recovery copy can be written: {0}"
+msgstr "No se puede escribir la copia de recuperación: {0}"

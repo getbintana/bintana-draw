@@ -225,6 +225,7 @@ class TestForm extends Form {
         this.usability(fm);
         this.properties(fm);
         this.quick(fm);
+        this.recovering(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1774,6 +1775,91 @@ class TestForm extends Form {
         hidden.visible = false;
         this.eq("use: no guides to a hidden shape",
                 guideTargets(fm.doc, new Set([a.id])).vertical.length, 0);
+    }
+
+    recovering(fm) {
+        const folder = Path.Join(Application.DataDirectory, "recovery-test");
+        if (File.IsDir(folder)) Directory.DeleteTree(folder);
+        const real = fm.recovery;
+        const now = Date.now();
+        const later = now + RECOVERY_STALE + 1;
+        const other = new Recovery(folder);
+
+        /* The window that will die: one shape saved, a second one not. */
+        const path = Path.Join(Application.DataDirectory, "recovery-test.draw");
+        fm.recovery = other;
+        this.blank(fm);
+        fm.doc.addShape("rect", 0, 0, 100, 60, { text: "saved" });
+        fm.writeDocument(path);
+        fm.keepCopy(now);
+        this.eq("recover: nothing unsaved, no copy",
+                other.abandoned(later).length, 0);
+        fm.BtnToolEllipse_Click();
+        this.drag(fm, 200, 200, 300, 260);
+        fm.keepCopy(now);
+
+        const mine = new Recovery(folder);
+        this.eq("recover: a live window's copy is its own",
+                mine.abandoned(now + RECOVERY_BEAT).length, 0);
+        const left = mine.abandoned(later);
+        this.eq("recover: a silent one's is offered", left.length, 1);
+        this.eq("recover: it knows its file", left[0].path, path);
+
+        /* It dies, and this one takes over. */
+        fm.recovery = mine;
+        fm.resetDocument();
+        mine.claim(left[0].id, later);
+        this.eq("recover: two windows do not ask about the same one",
+                new Recovery(folder).abandoned(later).length, 0);
+        fm.recoverCopy(left[0]);
+        this.eq("recover: the shape is back", fm.doc.shapes.length, 2);
+        this.check("recover: as unsaved work on its file",
+                   fm.undo.Modified && fm.path === path);
+        this.eq("recover: the copy changes hands",
+                Directory.Files(folder, "*.draw-copy").length, 1);
+        fm.ActUndo_Execute();
+        this.eq("recover: undo shows what the file has",
+                fm.doc.shapes.length, 1);
+        this.eq("recover: and then there is nothing to keep",
+                Directory.Files(folder).length, 0);
+        fm.ActRedo_Execute();
+        fm.keepCopy(now);
+        fm.writeDocument(path);
+        this.eq("recover: saving takes the copy away",
+                Directory.Files(folder).length, 0);
+
+        /* Asking: discard deletes it, and cancel leaves it. */
+        const dead = new Recovery(folder);
+        dead.keep(fm.book.toJSON(), "", "", now - RECOVERY_STALE * 2);
+        File.Save(Path.Join(folder, "broken.draw-copy"), "{");
+        const ask = ConfirmForm.ask;
+        let asked = 0, discard = null;
+        ConfirmForm.ask = (a, b, c, d, e, onDiscard) => {
+            asked++;
+            discard = onDiscard;
+        };
+        fm.offerCopy();
+        fm.offerCopy();
+        this.eq("recover: it asks once", asked, 1);
+        mine.release();
+        this.eq("recover: later is not never", mine.abandoned(now).length, 1);
+        fm.offerCopy();
+        discard();
+        ConfirmForm.ask = ask;
+        this.eq("recover: discarded is gone, and an unreadable one stays",
+                Directory.List(folder).join(), "broken.draw-copy");
+
+        /* A copy of a diagram that never had a file. */
+        fm.recoverCopy({ id: "none", saved: now, path: "", importedFrom: "",
+                         book: left[0].book });
+        this.check("recover: one never saved is untitled",
+                   fm.path === "" && fm.undo.Modified &&
+                   fm.doc.shapes.length === 2);
+
+        fm.resetDocument();
+        fm.recovery = real;
+        Directory.DeleteTree(folder);
+        File.Delete(path);
     }
 
     quick(fm) {
