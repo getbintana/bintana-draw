@@ -116,13 +116,13 @@ class TestForm extends Form {
         fm.beginEdit(ellipse);
         this.check("the text editor is showing", fm.TxtEdit.Visible);
         fm.TxtEdit.Text = "Yes";
-        fm.TxtEdit_Activate();
+        fm.TxtEdit_KeyPreview("Return", false, false);
         this.eq("the shape took the text", ellipse.text, "Yes");
         this.eq("the editor is away", fm.TxtEdit.Visible, false);
 
         fm.beginEdit(ellipse);
         fm.TxtEdit.Text = "Never mind";
-        fm.TxtEdit_KeyPress("Escape");
+        fm.TxtEdit_KeyPreview("Escape", false, false);
         this.eq("Escape left the text alone", ellipse.text, "Yes");
         this.eq("Escape put the editor away", fm.TxtEdit.Visible, false);
 
@@ -222,6 +222,7 @@ class TestForm extends Form {
         this.library(fm);
         this.layers(fm);
         this.pages(fm);
+        this.usability(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1566,17 +1567,219 @@ class TestForm extends Form {
         this.eq("cancel answers nothing", answer, "");
     }
 
+    drag(fm, x0, y0, x1, y1, button) {
+        const b = button || 1;
+        fm.Canvas_MouseDown(x0, y0, b, false, false);
+        fm.Canvas_MouseMove(x1, y1, 0, false, false);
+        fm.Canvas_MouseUp(x1, y1, b, false, false);
+    }
+
+    blank(fm) {
+        fm.resetDocument();
+        fm.panX = 0;
+        fm.panY = 0;
+        fm.zoom = 1;
+        fm.lastMouse = { x: 0, y: 0 };
+    }
+
+    /* What a hand notices: each of these was wrong once. */
+    usability(fm) {
+        this.blank(fm);
+        fm.BtnToolLine_Click();
+        this.check("use: the line button is down", fm.BtnToolLine.Active);
+        this.drag(fm, 100, 100, 300, 100);
+        this.check("use: the line button comes up after drawing",
+                   !fm.BtnToolLine.Active && fm.BtnToolSelect.Active);
+        this.check("use: a page of lines alone has bounds", !!fm.doc.bounds());
+
+        fm.BtnToolRect_Click();
+        fm.Form_KeyPress("Escape", false, false);
+        this.eq("use: Escape puts the tool down", fm.tool, "select");
+
+        /* A bend goes where it was pulled, not at the end of the list. */
+        this.blank(fm);
+        let a = fm.doc.addShape("rect", 0, 0, 100, 60);
+        let b = fm.doc.addShape("rect", 600, 0, 100, 60);
+        let edge = fm.doc.addEdge(a.id, b.id, {
+            waypoints: [{ x: 300, y: 300 }, { x: 500, y: 300 }] });
+        fm.select([edge.id]);
+        const first = edgeHandlePoints(fm.doc, edge).midpoints[0];
+        this.drag(fm, first.x, first.y, first.x, first.y + 60);
+        this.eq("use: three bends", edge.waypoints.length, 3);
+        this.eq("use: the new one is first", edge.waypoints[1].x, 300);
+
+        /* And the bends go with both shapes. */
+        const bends = edge.waypoints.map((p) => p.x);
+        fm.select([a.id, b.id]);
+        fm.nudge(10, 0);
+        this.eq("use: moving both shapes takes the bends",
+                edge.waypoints[2].x, bends[2] + 10);
+        fm.select([a.id]);
+        fm.nudge(10, 0);
+        this.eq("use: moving one leaves them", edge.waypoints[2].x,
+                bends[2] + 10);
+
+        /* An end cannot be dropped on the shape the other end is on. */
+        this.blank(fm);
+        a = fm.doc.addShape("rect", 0, 0, 100, 100);
+        b = fm.doc.addShape("rect", 300, 0, 100, 100);
+        edge = fm.doc.addEdge(a.id, b.id, {});
+        fm.select([edge.id]);
+        const end = edgeEndpoint(fm.doc, edge, "end");
+        this.drag(fm, end.x, end.y, 50, 50);
+        this.eq("use: no connector from a shape to itself", edge.to, "");
+        fm.ActUndo_Execute();
+        fm.ActRedo_Execute();
+        this.eq("use: and it survives undo and redo", fm.doc.edges.length, 1);
+
+        /* The rubber band takes whole lines, and a drag moves them along. */
+        this.blank(fm);
+        a = fm.doc.addShape("rect", 100, 100, 100, 60);
+        const line = fm.doc.addLine(100, 200, 200, 200, {});
+        const far = fm.doc.addLine(100, 220, 900, 220, {});
+        this.drag(fm, 50, 50, 300, 300);
+        this.check("use: the band takes a line inside it",
+                   fm.sel.indexOf(line.id) >= 0);
+        this.check("use: and not one that leaves it",
+                   fm.sel.indexOf(far.id) < 0);
+        this.drag(fm, 150, 130, 200, 130);
+        this.eq("use: the line moved with the shape", line.x1, a.x);
+
+        /* One drag at a time, ended by the button that began it. */
+        fm.Canvas_MouseDown(a.x + 10, a.y + 10, 1, false, false);
+        fm.Canvas_MouseDown(a.x + 10, a.y + 10, 2, false, false);
+        fm.Canvas_MouseUp(a.x + 10, a.y + 10, 2, false, false);
+        this.check("use: another button does not end the drag",
+                   !!fm.drag && fm.drag.kind === "move");
+        fm.Form_KeyPress("Escape", false, false);
+        this.eq("use: Escape does", fm.drag, null);
+
+        /* The active layer is not undone with the page. */
+        this.blank(fm);
+        const top = fm.doc.addLayer("Top");
+        a = fm.doc.addShape("rect", 0, 0, 100, 60, { layer: top.id });
+        fm.activeLayer = top.id;
+        fm.select([a.id]);
+        fm.nudge(10, 0);
+        fm.ActUndo_Execute();
+        this.eq("use: undo keeps the active layer", fm.activeLayer, top.id);
+
+        /* Rotation is the shape's, not the next one's. */
+        fm.select([a.id]);
+        fm.SpnRotation.Value = 45;
+        fm.SpnRotation_Change();
+        this.eq("use: the next shape is upright",
+                fm.doc.addShape("rect", 0, 0, 50, 50,
+                                fm.shapeOptions("rect")).rotation, 0);
+
+        /* Text: more than one line, and nothing lost on the way out. */
+        this.blank(fm);
+        a = fm.doc.addShape("rect", 0, 0, 200, 100, { text: "one\ntwo" });
+        fm.select([a.id]);
+        fm.Form_KeyPress("F2", false, false);
+        this.eq("use: the editor holds both lines", fm.TxtEdit.Text,
+                "one\ntwo");
+        this.eq("use: Shift+Enter is the editor's",
+                fm.TxtEdit_KeyPreview("Return", false, true), false);
+        this.eq("use: Enter is not",
+                fm.TxtEdit_KeyPreview("Return", false, false), true);
+        this.eq("use: a break survives an untouched edit", a.text, "one\ntwo");
+
+        fm.beginEdit(a);
+        fm.TxtEdit.Text = "typed";
+        const ask = ConfirmForm.ask;
+        let asked = false;
+        ConfirmForm.ask = () => { asked = true; };
+        this.eq("use: closing on an open edit is held", fm.Form_Close(), true);
+        this.check("use: and asks about it", asked && a.text === "typed");
+
+        /* A picture dropped on unsaved work replaces nothing. */
+        asked = false;
+        const picture = Path.Join(Application.Directory, "test-image.png");
+        File.SaveBytes(picture, Bytes.FromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
+        fm.openDropped([picture]);
+        this.check("use: a dropped picture asks nothing",
+                   !asked && fm.doc.shapes.length === 2);
+        File.Delete(picture);
+
+        /* The extension this adds can land on a file nobody was asked about. */
+        const taken = Path.Join(Application.Directory, "taken.draw");
+        File.Save(taken, "{}");
+        let wrote = "";
+        fm.withExtension(Path.Join(Application.Directory, "taken"), "draw",
+                         (path) => { wrote = path; });
+        this.check("use: an existing file is asked about",
+                   asked && wrote === "");
+        File.Delete(taken);
+        ConfirmForm.ask = ask;
+
+        /* Keys belong to a text field while it has them. */
+        fm.select([a.id]);
+        fm.setTyping(true);
+        this.check("use: Delete is off while typing", !fm.ActDelete.Enabled);
+        fm.setTyping(false);
+        this.check("use: and on again after", fm.ActDelete.Enabled);
+
+        /* What a command said is not covered by the selection count. */
+        fm.ActCopy_Execute();
+        this.eq("use: the status bar says it", fm.LblStatus.Text,
+                Locale.Text("Copied."));
+        const count = fm.doc.shapes.length;
+        fm.ActPaste_Execute();
+        fm.ActPaste_Execute();
+        this.check("use: a second paste does not hide the first",
+                   fm.doc.shapes[count].x !== fm.doc.shapes[count + 1].x);
+
+        /* The menu acts on the whole selection. */
+        this.blank(fm);
+        a = fm.doc.addShape("rect", 0, 0, 100, 60);
+        b = fm.doc.addShape("rect", 200, 0, 100, 60);
+        fm.select([a.id, b.id]);
+        fm.selectUnder({ x: 50, y: 30 });
+        this.eq("use: a right click keeps the selection", fm.sel.length, 2);
+        fm.select([a.id]);
+        fm.selectUnder({ x: 250, y: 30 });
+        this.eq("use: or takes what is under it", fm.sel[0], b.id);
+
+        /* The wheel zooms on the pointer with Ctrl, and pans without. */
+        fm.Canvas_MouseMove(50, 30, 0, true, false);
+        const under = fm.toWorld(50, 30);
+        fm.Canvas_MouseWheel(0, -1);
+        this.check("use: Ctrl+wheel zooms in", fm.zoom > 1);
+        this.eq("use: on what is under the pointer",
+                Math.round(fm.toWorld(50, 30).x), Math.round(under.x));
+        fm.Canvas_MouseMove(50, 30, 0, false, false);
+        const zoom = fm.zoom;
+        fm.Canvas_MouseWheel(0, 1);
+        this.eq("use: the wheel alone does not", fm.zoom, zoom);
+
+        /* The pointer says what a press would do. */
+        this.blank(fm);
+        a = fm.doc.addShape("rect", 100, 100, 100, 60);
+        fm.select([a.id]);
+        this.eq("use: a corner resizes", fm.cursorAt(200, 160), "ResizeTopLeft");
+        this.eq("use: a body moves", fm.cursorAt(150, 130), "Move");
+        this.eq("use: nothing is nothing", fm.cursorAt(500, 500), "Arrow");
+
+        /* A hidden shape is not something to line up with. */
+        const hidden = fm.doc.addLayer("Hidden");
+        fm.doc.addShape("rect", 400, 400, 50, 50, { layer: hidden.id });
+        hidden.visible = false;
+        this.eq("use: no guides to a hidden shape",
+                guideTargets(fm.doc, new Set([a.id])).vertical.length, 0);
+    }
+
     wiring() {
         /* A handler whose control name is misspelled is silently dead: the
          * runtime looks it up by name and finds nothing. This is the list the
          * window depends on, checked from both sides. */
         const expected = {
-            Form: ["Open", "Close", "KeyPress", "Resize", "FileDrop"],
+            Form: ["Open", "Close", "KeyPress", "KeyRelease", "Resize", "FileDrop"],
             Canvas: ["Draw", "Allocated", "MouseDown", "MouseMove", "MouseUp",
-                     "MouseCancel", "MouseLeave", "DblClick", "MouseWheel",
+                     "MouseCancel", "LostFocus", "DblClick", "MouseWheel",
                      "FileDrop"],
             Stage: ["Allocated"],
-            TxtEdit: ["Activate", "KeyPress", "LostFocus"],
+            TxtEdit: ["KeyPreview", "GotFocus", "LostFocus"],
             BtnToolSelect: ["Click"], BtnToolRect: ["Click"],
             BtnToolRound: ["Click"], BtnToolEllipse: ["Click"],
             BtnToolDiamond: ["Click"], BtnToolTerminator: ["Click"],
@@ -1584,20 +1787,20 @@ class TestForm extends Form {
             BtnToolNote: ["Click"],
             BtnToolText: ["Click"], BtnToolConnect: ["Click"],
             BtnFill: ["Change"], BtnLine: ["Change"],
-            SpnStrokeWidth: ["Change"], CmbDash: ["Select"],
-            SpnFont: ["Change"], BtnBold: ["Click"], BtnItalic: ["Click"],
+            SpnStrokeWidth: ["Change", "GotFocus", "LostFocus"], CmbDash: ["Select"],
+            SpnFont: ["Change", "GotFocus", "LostFocus"], BtnBold: ["Click"], BtnItalic: ["Click"],
             BtnAlignLeft: ["Click"], BtnAlignCenter: ["Click"],
             BtnAlignRight: ["Click"], CmbVAlign: ["Select"],
-            SpnRotation: ["Change"], BtnTextColor: ["Change"],
+            SpnRotation: ["Change", "GotFocus", "LostFocus"], BtnTextColor: ["Change"],
             CmbRoute: ["Select"],
             LstLayers: ["Select", "Activate"],
             BtnLayerAdd: ["Click"], BtnLayerRemove: ["Click"],
             BtnLayerUp: ["Click"], BtnLayerDown: ["Click"],
             BtnLayerVisible: ["Click"], BtnLayerLocked: ["Click"],
             BtnLayerAssign: ["Click"],
-            TxtLayerName: ["Activate", "LostFocus"],
+            TxtLayerName: ["Activate", "GotFocus", "LostFocus"],
             TrvLibrary: ["Select", "Activate"],
-            TxtLibraryFilter: ["Change"],
+            TxtLibraryFilter: ["Change", "GotFocus", "LostFocus"],
             LibraryPreview: ["Draw"],
             ActImage: ["Execute"],
             BtnLibraryDownload: ["Click"],
@@ -1608,7 +1811,7 @@ class TestForm extends Form {
             CmbPage: ["Select"], BtnPageAdd: ["Click"],
             BtnPageRemove: ["Click"], BtnPageUp: ["Click"],
             BtnPageDown: ["Click"],
-            TxtPageName: ["Activate", "LostFocus"],
+            TxtPageName: ["Activate", "GotFocus", "LostFocus"],
             ActNew: ["Execute"], ActOpen: ["Execute"], ActSave: ["Execute"],
             ActSaveAs: ["Execute"], ActExportPng: ["Execute"],
             ActExportPdf: ["Execute"], ActQuit: ["Execute"],

@@ -854,6 +854,34 @@ msgstr "Descartar"
 msgid "Cancel"
 msgstr "Cancelar"
 
+# --- hints and questions -----------------------------------------------------
+msgid "Start the connector on a shape."
+msgstr "Empezá el conector sobre una forma."
+
+msgid "Enter keeps the text, Shift+Enter starts a line, Escape cancels."
+msgstr "Enter guarda el texto, Shift+Enter agrega una línea, Escape cancela."
+
+msgid "Cannot import {0}: {1}"
+msgstr "No se puede importar {0}: {1}"
+
+msgid "Filter stencil libraries"
+msgstr "Filtrar bibliotecas de plantillas"
+
+msgid "Filter the library"
+msgstr "Filtrar la biblioteca"
+
+msgid "Library preview"
+msgstr "Vista previa de la biblioteca"
+
+msgid "Replace the file?"
+msgstr "¿Reemplazar el archivo?"
+
+msgid "{0} already exists."
+msgstr "{0} ya existe."
+
+msgid "Replace"
+msgstr "Reemplazar"
+
 # --- about -------------------------------------------------------------------
 msgid "Bintana Draw {0}"
 msgstr "Bintana Draw {0}"
@@ -875,9 +903,11 @@ msgid ""
 "Shift+Arrows  Move one unit\n"
 "+ / −  Zoom\n"
 "0  Actual size\n"
-"Middle drag  Pan\n"
+"Middle drag, Space+drag  Pan\n"
 "Wheel  Scroll\n"
-"Double-click  Edit text"
+"Ctrl+Wheel  Zoom\n"
+"Double-click, F2, Enter  Edit text\n"
+"Escape  Back to selecting"
 msgstr ""
 "Ctrl+N  Nuevo\n"
 "Ctrl+O  Abrir\n"
@@ -895,6 +925,8 @@ msgstr ""
 "Shift+Flechas  Mover una unidad\n"
 "+ / −  Zoom\n"
 "0  Tamaño real\n"
-"Arrastrar con el botón central  Desplazar\n"
+"Arrastrar con el botón central, Espacio+arrastrar  Desplazar\n"
 "Rueda  Desplazar\n"
-"Doble clic  Editar el texto"
+"Ctrl+Rueda  Zoom\n"
+"Doble clic, F2, Enter  Editar el texto\n"
+"Escape  Volver a seleccionar"

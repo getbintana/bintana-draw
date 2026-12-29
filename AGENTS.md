@@ -39,8 +39,14 @@ BINTANA=/path/to/build/bintana tests/run.sh
   percent escapes draw.io puts around the XML.
 - `Render.js` — the only painter code. The screen and the export are the same
   routine with different transforms.
-- `MainForm.js` — the tool, the selection, the gesture, the file and the undo
-  history. No drawing beyond the overlay text editor.
+- `Gestures.js` — what a press becomes while the button is down: a table with
+  one `{ move, end }` per kind of drag, and the preview each one paints.
+  `MainForm.press*` chooses the gesture; a new one is an entry here.
+- `Arrange.js` — guides, align, distribute, order, and `movingPieces`, which
+  says what a move takes along. Arithmetic over a `Diagram`, no widget.
+- `ShapeCatalog.js` — default sizes and the "More shapes" names.
+- `MainForm.js` — the tool, the selection, the file and the undo history. No
+  drawing beyond the overlay text editor.
 - `MainForm.form` — menus, actions, toolbar, palette, canvas and status bar.
 
 ## Traps this project has already met
@@ -69,9 +75,21 @@ BINTANA=/path/to/build/bintana tests/run.sh
   centre; the alignment wins, so a snapped shape may sit off the 10-unit grid.
   The guide lines live in `this.guides` and are cleared on release, cancel and
   Escape.
-- **Menu accelerators must not take keys from the inline editor.**
-  `editingOwnsKeys()` guards cut, copy, paste, delete, duplicate, select-all,
-  undo and redo.
+- **A menu accelerator is taken before the focused control sees the key.** With
+  a shape selected, Delete in the page name deleted the shape. A handler that
+  returns early is too late: the key is already swallowed. A *disabled* action
+  lets it through, so every text field and spin box calls `setTyping` from its
+  `GotFocus` and `LostFocus`, and a new field must too. `editingOwnsKeys()`
+  stays as the guard for a command reached some other way.
+- **The inline editor is a `TextEditor`, not a `TextBox`.** A `TextBox` has no
+  newline and lost the breaks of an imported label. Enter is caught in
+  `KeyPreview`; `KeyPress` arrives after the editor has taken it.
+- **The wheel does not say which keys are down.** `ctrlDown` comes from the last
+  motion and from `Form_KeyPress`/`Form_KeyRelease`.
+- **`setStatus` is a notice that wins over the selection count** until the next
+  selection, tool or press clears it. Call it after `select` and `chooseTool`.
+- **Tool icons are filled paths.** GTK recolours a symbolic icon's fill and not
+  its stroke, so `icons/bd-*-symbolic.svg` draw their outlines as shapes.
 - **Translations are extracted from literals.** A message goes through
   `Locale.Text` as a single string; the extractor cannot see a concatenation.
 - **The self-check references the real sources with `../../`**, not copies:
@@ -129,8 +147,8 @@ BINTANA=/path/to/build/bintana tests/run.sh
   add the name to `SHAPE_KINDS` in `Diagram.js`, a case in `Render.js`
   (`shapePath`, plus any inner lines in `drawShape`, or a branch in
   `drawShape` for a picture or a vector), a default size in
-  `MainForm.defaultSize`, and either a toggle button or an entry in the
-  `CmbMoreShapes` list. The long tail lives in that combo so the palette stays
+  `ShapeCatalog.js`, and either a toggle button or an entry in its
+  `moreShapes` list. The long tail lives in that combo so the palette stays
   one screen tall.
 - **An edge route is one of three things.** With no waypoints and
   `route === "orthogonal"` it is the automatic right-angled path; otherwise the
@@ -163,7 +181,8 @@ BINTANA=/path/to/build/bintana tests/run.sh
   canvas and the export use, `pointInShape` inverse-rotates the pointer, and
   `sideAnchor` rotates the connector anchor. Resize handles are hidden while a
   shape is rotated (`handleAt` refuses), so the geometry stays honest.
-- **The format bar writes defaults as well as the selection.** A change with
+- **The format bar writes defaults as well as the selection**, except the
+  rotation, which belongs to one shape. A change with
   nothing selected is the style the next shape gets; a change with something
   selected is one undo step and also becomes the default. `syncingFormat`
   guards the round trip of every control.

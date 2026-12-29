@@ -4,8 +4,6 @@ A diagram editor for the desktop: boxes, decisions, notes and connectors on an
 infinite canvas, in one Bintana window and nothing else. A sibling of the
 [Bintana](https://github.com/getbintana/bintana) tree, not part of it.
 
-![Bintana Draw](docs/bintana-draw.png)
-
 It is the shape a person reaches for when the drawing is a flowchart rather
 than a document: drag a rectangle, drag a diamond beside it, join them with an
 arrow, double-click to write inside. Save the result as a `.draw` file that is
@@ -29,8 +27,8 @@ The window is started with a blank canvas and the shape palette on the left.
 ## What it does
 
 - **Shapes** — rectangle, rounded rectangle, ellipse, decision diamond,
-  terminator, data parallelogram, database cylinder, note and free text in the
-  palette, plus a **More shapes** list: triangle, hexagon, document, manual
+  terminator, data parallelogram, database cylinder, note and free text as
+  icons in the palette, plus a **More shapes** list: triangle, hexagon, document, manual
   input, predefined process, internal storage, delay, on-page and off-page
   references, loop limit, manual operation and AND/OR/XOR/NAND/NOR logic
   gates. Pick one and click for the default size or drag to size it.
@@ -59,7 +57,8 @@ The window is started with a blank canvas and the shape palette on the left.
   hexagon side, an ellipse — not to the bounding box around it. Connectors can
   be labelled and can be dashed.
 - **Text** — double-click a shape or a connector and the editor opens over it.
-  Enter or clicking away keeps the text; Escape puts it back.
+  Enter or clicking away keeps the text, Shift+Enter starts a new line, and
+  Escape puts it back.
 - **Pages** — the bar under the canvas switches, adds, removes, reorders and
   names pages. Every page has its own layers and shapes; the whole book is
   saved, and the current page is what the canvas edits and the export writes.
@@ -68,7 +67,8 @@ The window is started with a blank canvas and the shape palette on the left.
   active layer; a hidden layer is not drawn, hit-tested or exported, and a
   locked one is visible but cannot be selected. A selection can be sent to the
   active layer in one click.
-- **Selection** — click, Shift-click, or drag a rubber band. Drag a selected
+- **Selection** — click, Shift-click, or drag a rubber band, which takes the
+  shapes it touches and the lines it holds whole. Drag a selected
   shape to move the selection; drag a handle to resize the one shape selected.
   Shift constrains a move to one axis.
 - **Style** — fill and line colour apply to the selection, and set the default
@@ -107,8 +107,8 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Undo and redo** — every gesture is one step: a drag through forty motions is
   one thing to take back, not forty. The title bar's dot is the unsaved mark.
 - **View** — zoom in and out from the toolbar or with `+`/`-`, fit the diagram,
-  pan with the middle button, scroll with the wheel, and toggle the grid from
-  the View menu.
+  pan with the middle button or by holding Space, scroll with the wheel, zoom on
+  the pointer with Ctrl and the wheel, and toggle the grid from the View menu.
 - **Files** — `.draw` is JSON, written atomically. A draw.io file (`.drawio`
   or XML) can be imported, compressed pages included, and saved as a `.draw`.
   The application asks before throwing unsaved work away; a diagram
@@ -130,9 +130,11 @@ The window is started with a blank canvas and the shape palette on the left.
 | Double-click a line end | Toggle that end's arrowhead |
 | Arrow keys / `Shift`+arrows | Move the selection 10 / 1 units |
 | `+` / `-` / `0` | Zoom in, zoom out, actual size |
-| Middle drag | Pan |
-| Wheel | Scroll |
-| Double-click | Edit the text of a shape or connector |
+| Middle drag, `Space`+drag | Pan |
+| Wheel / `Ctrl`+wheel | Scroll / zoom on the pointer |
+| Double-click, `F2`, `Enter` | Edit the text of a shape or connector |
+| `Shift`+`Enter` while editing | New line |
+| `Escape` | Cancel the drag, then back to selecting, then clear the selection |
 
 The Help menu has the same list.
 
@@ -190,9 +192,12 @@ StencilCatalog.js what the stencil downloader may offer, and its terms
 StencilsForm.*   the downloader's window: set, license, one request
 Library.js       saved stamps, their insertion and every library importer
 DrawioImport.js  a draw.io diagram, compressed or not, mapped onto a page
+Arrange.js       guides, align, distribute, order -- arithmetic, no widgets
+Gestures.js      what each kind of drag does, and the preview it paints
+ShapeCatalog.js  default sizes and the names in "More shapes"
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar
-MainForm.js      the hand: tool, selection, gesture, file, undo
+MainForm.js      the hand: tool, selection, file, undo
 ConfirmForm.*    save / discard / cancel
 tests/selfcheck  a project that drives the real window and quits with a status
 ```

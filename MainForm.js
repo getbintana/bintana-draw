@@ -3,7 +3,8 @@
  *
  * The document is `Diagram` (shapes and connectors, no widgets); the frame is
  * `Render`; this file is the hand between them: the tool, the selection, the
- * gesture in flight, the file, and the undo history.
+ * file, and the undo history. What a drag does is `Gestures`, and lining
+ * shapes up is `Arrange`.
  *
  * **The canvas is a world with a transform.** `panX`/`panY` are screen pixels
  * and `zoom` is the scale between the two, so every pointer event becomes a
@@ -19,21 +20,25 @@
 "use strict";
 
 const GRID_STEP    = 10;
-const MIN_SIZE     = 20;
 const ZOOM_MIN     = 0.2;
 const ZOOM_MAX     = 4;
 const HANDLE_HIT   = 8;
 const EDGE_HIT     = 8;
+const WHEEL_ZOOM   = 1.1;
 const PASTE_OFFSET = 20;
+const EDIT_MIN_H   = 44;
 const IMAGE_MAX_W  = 260;
 const IMAGE_MAX_H  = 200;
 
+const RESIZE_CURSORS = {
+    n: "ResizeVertical",    s: "ResizeVertical",
+    e: "ResizeHorizontal",  w: "ResizeHorizontal",
+    nw: "ResizeTopLeft",    se: "ResizeTopLeft",
+    ne: "ResizeTopRight",   sw: "ResizeTopRight",
+};
+
 const DEFAULT_FILL_COLOR   = "#dae8fc";
 const DEFAULT_STROKE_COLOR = "#6c8ebf";
-
-const MORE_KINDS = ["triangle", "hexagon", "document", "manualinput",
-                    "predefined", "storage", "delay", "onpage", "offpage",
-                    "looplimit", "manualop", "and", "or", "xor", "nand", "nor"];
 
 function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value));
@@ -50,20 +55,6 @@ function colorButtonValue(color) {
             return "rgb(" + r + "," + g + "," + b + ")";
     }
     return color;
-}
-
-function rectOf(a, b) {
-    return {
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        w: Math.abs(b.x - a.x),
-        h: Math.abs(b.y - a.y),
-    };
-}
-
-function rectsIntersect(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x &&
-           a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
 function isImagePath(path) {
@@ -93,6 +84,7 @@ export class MainForm extends Form {
 
     undo   = null;
     clipboard = null;
+    pasteCount = 0;
 
     defaultFill   = DEFAULT_FILL_COLOR;
     defaultStroke = DEFAULT_STROKE_COLOR;
@@ -104,10 +96,15 @@ export class MainForm extends Form {
     defaultTextAlign   = "center";
     defaultTextVAlign  = "middle";
     defaultTextColor   = "#1f2937";
-    defaultRotation    = 0;
     defaultRoute       = "orthogonal";
 
     statusText = "";
+    /* The status bar is saying something about the last command, and the count
+     * of what is selected waits until the next click. */
+    notice     = false;
+    typing     = false;
+    ctrlDown   = false;
+    spaceDown  = false;
     syncingColors = false;
     syncingGrid   = false;
     syncingTools  = false;
@@ -160,22 +157,8 @@ export class MainForm extends Form {
 
         this.syncingTools = true;
         CmbMoreShapes.Add(Locale.Text("More shapes"), "");
-        CmbMoreShapes.Add(Locale.Text("Triangle"), "triangle");
-        CmbMoreShapes.Add(Locale.Text("Hexagon"), "hexagon");
-        CmbMoreShapes.Add(Locale.Text("Document"), "document");
-        CmbMoreShapes.Add(Locale.Text("Manual input"), "manualinput");
-        CmbMoreShapes.Add(Locale.Text("Predefined process"), "predefined");
-        CmbMoreShapes.Add(Locale.Text("Internal storage"), "storage");
-        CmbMoreShapes.Add(Locale.Text("Delay"), "delay");
-        CmbMoreShapes.Add(Locale.Text("On-page reference"), "onpage");
-        CmbMoreShapes.Add(Locale.Text("Off-page reference"), "offpage");
-        CmbMoreShapes.Add(Locale.Text("Loop limit"), "looplimit");
-        CmbMoreShapes.Add(Locale.Text("Manual operation"), "manualop");
-        CmbMoreShapes.Add(Locale.Text("AND gate"), "and");
-        CmbMoreShapes.Add(Locale.Text("OR gate"), "or");
-        CmbMoreShapes.Add(Locale.Text("XOR gate"), "xor");
-        CmbMoreShapes.Add(Locale.Text("NAND gate"), "nand");
-        CmbMoreShapes.Add(Locale.Text("NOR gate"), "nor");
+        for (const item of moreShapes())
+            CmbMoreShapes.Add(item.name, item.kind);
         CmbMoreShapes.Index = 0;
         this.syncingTools = false;
 
@@ -188,7 +171,7 @@ export class MainForm extends Form {
         BtnAlignCenter.Active = true;
         BtnAlignRight.Active = false;
         CmbVAlign.Index = 1;
-        SpnRotation.Value = this.defaultRotation;
+        SpnRotation.Value = 0;
         CmbRoute.Index = 0;
         BtnTextColor.Value = colorButtonValue(this.defaultTextColor);
         this.syncingFormat = false;
@@ -266,6 +249,9 @@ export class MainForm extends Form {
     }
 
     Form_Close() {
+        /* What is in the open editor is part of the document: asked before it
+         * lands, a new diagram with one label typed would close untouched. */
+        if (this.editing && !this.forceClose) this.commitEdit();
         if (this.forceClose || !this.undo.Modified) return false;
         this.guard(() => {
             this.forceClose = true;
@@ -294,119 +280,71 @@ export class MainForm extends Form {
             return;
         }
 
-        let createPreview = null;
-        let connectPreview = null;
-        let linePreview = null;
-        let connectionTarget = null;
-        let band = null;
-
-        if (this.drag) {
-            if (this.drag.kind === "create") {
-                const r = rectOf(this.drag.start, this.drag.at);
-                if (r.w >= 2 || r.h >= 2) createPreview = r;
-            } else if (this.drag.kind === "connect") {
-                const from = this.doc.shapeById(this.drag.from);
-                if (from) {
-                    const c = shapeCenter(from);
-                    connectPreview = {
-                        x1: c.x, y1: c.y,
-                        x2: this.drag.at.x, y2: this.drag.at.y,
-                        zoom: this.zoom,
-                    };
-                }
-            } else if (this.drag.kind === "freeLine") {
-                linePreview = {
-                    x1: this.drag.start.x, y1: this.drag.start.y,
-                    x2: this.drag.at.x, y2: this.drag.at.y,
-                    arrow: this.drag.tool === "arrow",
-                };
-            } else if (this.drag.kind === "endpoint" &&
-                       this.drag.targetId) {
-                const shape = this.doc.shapeById(this.drag.targetId);
-                if (shape) connectionTarget = {
-                    shape: shape,
-                    chosen: this.drag.port ? this.drag.port.point : null,
-                };
-            } else if (this.drag.kind === "band") {
-                band = rectOf(this.drag.start, this.drag.at);
-            }
-        }
-
         drawCanvas(p, this.doc, {
             panX: this.panX,
             panY: this.panY,
             zoom: this.zoom,
             grid: this.grid,
             selected: this.sel,
-            createPreview: createPreview,
-            connectPreview: connectPreview,
-            linePreview: linePreview,
-            connectionTarget: connectionTarget,
-            band: band,
             guides: this.guides,
+            ...gesturePreview(this),
         }, width, height);
     }
 
     /* ---------------------------------------------------------------- tools */
 
     toolButtons() {
-        return [
-            BtnToolSelect, BtnToolRect, BtnToolRound,
-            BtnToolEllipse, BtnToolDiamond, BtnToolTerminator,
-            BtnToolData, BtnToolCylinder, BtnToolNote,
-            BtnToolText, BtnToolConnect,
-        ];
+        return {
+            select: BtnToolSelect, rect: BtnToolRect, round: BtnToolRound,
+            ellipse: BtnToolEllipse, diamond: BtnToolDiamond,
+            terminator: BtnToolTerminator, data: BtnToolData,
+            cylinder: BtnToolCylinder, note: BtnToolNote, text: BtnToolText,
+            connect: BtnToolConnect, line: BtnToolLine, arrow: BtnToolArrow,
+        };
     }
 
-    chooseTool(tool, button) {
+    chooseTool(tool) {
         if (this.editing) this.commitEdit();
         this.tool = tool;
         /* Assigning Active raises Click on a ToggleButton, which is wired back
          * to this same choice; the guard is what stops that being a loop. */
         this.syncingTools = true;
-        for (const b of this.toolButtons()) b.Active = (b === button);
-        if (MORE_KINDS.indexOf(tool) >= 0 && button === null)
-            CmbMoreShapes.Key = tool;
-        else
-            CmbMoreShapes.Index = 0;
+        const buttons = this.toolButtons();
+        for (const name in buttons) buttons[name].Active = name === tool;
+        /* A tool with no button came from the list, which says which. */
+        if (buttons[tool]) CmbMoreShapes.Index = 0;
+        else CmbMoreShapes.Key = tool;
         this.syncingTools = false;
-        Canvas.Cursor = tool === "select" ? "Arrow" : "Crosshair";
-        this.statusText = this.toolHint(tool);
+        this.clearNotice();
+        this.updateCursor();
         this.updateStatus();
         Canvas.Redraw();
     }
 
-    toolButtonClicked(tool, button) {
+    toolButtonClicked(tool) {
         if (this.syncingTools) return;
-        if (!button.Active) {
-            this.chooseTool("select", BtnToolSelect);
-            return;
-        }
-        this.chooseTool(tool, button);
+        /* A second click on the tool in hand puts it down. */
+        this.chooseTool(this.tool === tool ? "select" : tool);
+        Canvas.SetFocus();
     }
 
-    BtnToolSelect_Click() {
-        if (this.syncingTools) return;
-        this.chooseTool("select", BtnToolSelect);
-    }
-    BtnToolRect_Click()       { this.toolButtonClicked("rect", BtnToolRect); }
-    BtnToolRound_Click()      { this.toolButtonClicked("round", BtnToolRound); }
-    BtnToolEllipse_Click()    { this.toolButtonClicked("ellipse", BtnToolEllipse); }
-    BtnToolDiamond_Click()    { this.toolButtonClicked("diamond", BtnToolDiamond); }
-    BtnToolTerminator_Click() { this.toolButtonClicked("terminator", BtnToolTerminator); }
-    BtnToolData_Click()       { this.toolButtonClicked("data", BtnToolData); }
-    BtnToolCylinder_Click()   { this.toolButtonClicked("cylinder", BtnToolCylinder); }
-    BtnToolNote_Click()       { this.toolButtonClicked("note", BtnToolNote); }
-    BtnToolText_Click()       { this.toolButtonClicked("text", BtnToolText); }
-    BtnToolConnect_Click()    { this.toolButtonClicked("connect", BtnToolConnect); }
-    BtnToolLine_Click()       { this.toolButtonClicked("line", BtnToolLine); }
-    BtnToolArrow_Click()      { this.toolButtonClicked("arrow", BtnToolArrow); }
+    BtnToolSelect_Click()     { this.toolButtonClicked("select"); }
+    BtnToolRect_Click()       { this.toolButtonClicked("rect"); }
+    BtnToolRound_Click()      { this.toolButtonClicked("round"); }
+    BtnToolEllipse_Click()    { this.toolButtonClicked("ellipse"); }
+    BtnToolDiamond_Click()    { this.toolButtonClicked("diamond"); }
+    BtnToolTerminator_Click() { this.toolButtonClicked("terminator"); }
+    BtnToolData_Click()       { this.toolButtonClicked("data"); }
+    BtnToolCylinder_Click()   { this.toolButtonClicked("cylinder"); }
+    BtnToolNote_Click()       { this.toolButtonClicked("note"); }
+    BtnToolText_Click()       { this.toolButtonClicked("text"); }
+    BtnToolConnect_Click()    { this.toolButtonClicked("connect"); }
+    BtnToolLine_Click()       { this.toolButtonClicked("line"); }
+    BtnToolArrow_Click()      { this.toolButtonClicked("arrow"); }
 
     ActImage_Execute() {
-        const folder = this.path ? Path.Parent(this.path)
-                                 : Application.Directory;
         Dialog.OpenFile(Locale.Text("Insert image"), {
-            Folder: folder,
+            Folder: this.workFolder(),
             Filters: [[Locale.Text("Images"),
                        "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.svg"],
                       [Locale.Text("All files"), "*"]],
@@ -417,7 +355,8 @@ export class MainForm extends Form {
         if (this.syncingTools) return;
         const kind = CmbMoreShapes.Key;
         if (!kind) return;
-        this.chooseTool(kind, null);
+        this.chooseTool(kind);
+        Canvas.SetFocus();
     }
 
     toolHint(tool) {
@@ -553,127 +492,7 @@ export class MainForm extends Form {
         this.refreshLayerControls();
     }
 
-    /* ------------------------------------------------------------ alignment */
-
-    /*
-     * The guide arithmetic. Every other shape offers three vertical lines (its
-     * left, its centre and its right) and three horizontal ones; the moving
-     * rectangle offers the same three. The closest pair inside the tolerance
-     * wins, the move is nudged by that difference, and the line is kept so the
-     * canvas can draw it while the drag lasts.
-     */
-    shapesBounds(shapes) {
-        if (!shapes.length) return null;
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const s of shapes) {
-            x0 = Math.min(x0, s.x);
-            y0 = Math.min(y0, s.y);
-            x1 = Math.max(x1, s.x + s.w);
-            y1 = Math.max(y1, s.y + s.h);
-        }
-        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-    }
-
-    guideTargets(exclude) {
-        const vertical = [], horizontal = [];
-        for (const s of this.doc.shapes) {
-            if (exclude.has(s.id)) continue;
-            vertical.push(s.x, s.x + s.w / 2, s.x + s.w);
-            horizontal.push(s.y, s.y + s.h / 2, s.y + s.h);
-        }
-        return { vertical: vertical, horizontal: horizontal };
-    }
-
-    nearestDelta(anchors, targets, tolerance) {
-        let best = null;
-        for (const a of anchors) {
-            for (const t of targets) {
-                const delta = t - a;
-                if (Math.abs(delta) > tolerance) continue;
-                if (best === null || Math.abs(delta) < Math.abs(best))
-                    best = delta;
-            }
-        }
-        return best;
-    }
-
-    matchingLines(rect, targets) {
-        const vertical = [], horizontal = [];
-        const vAnchors = [rect.x, rect.x + rect.w / 2, rect.x + rect.w];
-        const hAnchors = [rect.y, rect.y + rect.h / 2, rect.y + rect.h];
-
-        for (const line of targets.vertical) {
-            for (const a of vAnchors) {
-                if (Math.abs(line - a) < 0.25 && vertical.indexOf(line) < 0) {
-                    vertical.push(line);
-                    break;
-                }
-            }
-        }
-        for (const line of targets.horizontal) {
-            for (const a of hAnchors) {
-                if (Math.abs(line - a) < 0.25 && horizontal.indexOf(line) < 0) {
-                    horizontal.push(line);
-                    break;
-                }
-            }
-        }
-        return { vertical: vertical, horizontal: horizontal };
-    }
-
-    guideMove(rect, targets, tolerance, lockX, lockY) {
-        const vAnchors = [rect.x, rect.x + rect.w / 2, rect.x + rect.w];
-        const hAnchors = [rect.y, rect.y + rect.h / 2, rect.y + rect.h];
-        const dx = lockX ? 0 : (this.nearestDelta(vAnchors, targets.vertical,
-                                                  tolerance) || 0);
-        const dy = lockY ? 0 : (this.nearestDelta(hAnchors, targets.horizontal,
-                                                  tolerance) || 0);
-        const moved = { x: rect.x + dx, y: rect.y + dy, w: rect.w, h: rect.h };
-        const guides = this.matchingLines(moved, targets);
-        if (lockX) guides.horizontal = [];
-        if (lockY) guides.vertical = [];
-        return { dx: dx, dy: dy, guides: guides };
-    }
-
-    guideResize(rect, dir, targets, tolerance) {
-        let x = rect.x, y = rect.y, w = rect.w, h = rect.h;
-        const right = x + w, bottom = y + h;
-        const vertical = [], horizontal = [];
-
-        if (dir.indexOf("e") >= 0) {
-            const d = this.nearestDelta([right], targets.vertical, tolerance);
-            if (d !== null && w + d >= MIN_SIZE) {
-                w += d;
-                vertical.push(right + d);
-            }
-        }
-        if (dir.indexOf("w") >= 0) {
-            const d = this.nearestDelta([x], targets.vertical, tolerance);
-            if (d !== null && right - (x + d) >= MIN_SIZE) {
-                x += d;
-                w = right - x;
-                vertical.push(x);
-            }
-        }
-        if (dir.indexOf("s") >= 0) {
-            const d = this.nearestDelta([bottom], targets.horizontal, tolerance);
-            if (d !== null && h + d >= MIN_SIZE) {
-                h += d;
-                horizontal.push(bottom + d);
-            }
-        }
-        if (dir.indexOf("n") >= 0) {
-            const d = this.nearestDelta([y], targets.horizontal, tolerance);
-            if (d !== null && bottom - (y + d) >= MIN_SIZE) {
-                y += d;
-                h = bottom - y;
-                horizontal.push(y);
-            }
-        }
-
-        return { x: x, y: y, w: w, h: h,
-                 guides: { vertical: vertical, horizontal: horizontal } };
-    }
+    /* ------------------------------------------------------------ selection */
 
     expandGroups(ids) {
         const out = [];
@@ -695,6 +514,11 @@ export class MainForm extends Form {
 
     select(ids) {
         this.sel = this.expandGroups(ids);
+        this.selectionChanged();
+    }
+
+    selectionChanged() {
+        this.clearNotice();
         this.syncColors();
         this.syncFormatControls();
         this.updateStatus();
@@ -704,99 +528,48 @@ export class MainForm extends Form {
     }
 
     toggleSelection(id) {
-        const object = this.doc.find(id);
-        if (!object || !this.doc.canSelect(object)) return;
-        const members = object.from === undefined && object.group
-            ? this.doc.groupMembers(object.group)
-            : [object];
-        const ids = members.filter((s) => this.doc.canSelect(s))
-                           .map((s) => s.id);
-        const all = ids.every((member) => this.sel.indexOf(member) >= 0);
-
-        if (all) {
+        const ids = this.expandGroups([id]);
+        if (!ids.length) return;
+        if (ids.every((member) => this.sel.indexOf(member) >= 0)) {
             this.sel = this.sel.filter((member) => ids.indexOf(member) < 0);
         } else {
             for (const member of ids)
                 if (this.sel.indexOf(member) < 0) this.sel.push(member);
         }
+        this.selectionChanged();
+    }
 
-        this.syncColors();
-        this.syncFormatControls();
-        this.updateStatus();
-        this.refreshActions();
-        this.refreshLayerControls();
-        if (Canvas) Canvas.Redraw();
+    /* Handles are drawn at one size whatever the zoom, so they are hit on the
+     * screen and not on the page. */
+    onHandle(point, x, y) {
+        return Math.abs(x - this.panX - point.x * this.zoom) <= HANDLE_HIT &&
+               Math.abs(y - this.panY - point.y * this.zoom) <= HANDLE_HIT;
     }
 
     handleAt(x, y) {
         const shapes = this.selectedShapes();
         if (shapes.length !== 1 || this.sel.length !== 1) return "";
         if (shapes[0].rotation) return "";
-        for (const h of shapeHandles(shapes[0])) {
-            const sx = this.panX + h.x * this.zoom;
-            const sy = this.panY + h.y * this.zoom;
-            if (Math.abs(x - sx) <= HANDLE_HIT &&
-                Math.abs(y - sy) <= HANDLE_HIT) return h.dir;
-        }
+        for (const h of shapeHandles(shapes[0]))
+            if (this.onHandle(h, x, y)) return h.dir;
         return "";
     }
 
     edgeHandleAt(x, y) {
         for (const edge of this.selectedEdges()) {
             const handles = edgeHandlePoints(this.doc, edge);
-            for (const point of handles.ends) {
-                const sx = this.panX + point.x * this.zoom;
-                const sy = this.panY + point.y * this.zoom;
-                if (Math.abs(x - sx) <= HANDLE_HIT &&
-                    Math.abs(y - sy) <= HANDLE_HIT)
+            for (const point of handles.ends)
+                if (this.onHandle(point, x, y))
                     return { kind: "endpoint", id: edge.id, end: point.end };
-            }
-            for (let i = 0; i < handles.waypoints.length; i++) {
-                const point = handles.waypoints[i];
-                const sx = this.panX + point.x * this.zoom;
-                const sy = this.panY + point.y * this.zoom;
-                if (Math.abs(x - sx) <= HANDLE_HIT &&
-                    Math.abs(y - sy) <= HANDLE_HIT)
+            for (let i = 0; i < handles.waypoints.length; i++)
+                if (this.onHandle(handles.waypoints[i], x, y))
                     return { kind: "waypoint", id: edge.id, index: i };
-            }
-            for (const point of handles.midpoints) {
-                const sx = this.panX + point.x * this.zoom;
-                const sy = this.panY + point.y * this.zoom;
-                if (Math.abs(x - sx) <= HANDLE_HIT &&
-                    Math.abs(y - sy) <= HANDLE_HIT)
-                    return { kind: "addBend", id: edge.id, point: point };
-            }
+            for (const point of handles.midpoints)
+                if (this.onHandle(point, x, y))
+                    return { kind: "addBend", id: edge.id, point: point,
+                             index: point.index };
         }
         return null;
-    }
-
-    defaultSize(kind) {
-        switch (kind) {
-        case "ellipse":    return { w: 140, h: 90 };
-        case "diamond":    return { w: 150, h: 100 };
-        case "terminator": return { w: 150, h: 60 };
-        case "cylinder":   return { w: 130, h: 100 };
-        case "note":       return { w: 150, h: 90 };
-        case "text":       return { w: 180, h: 44 };
-        case "triangle":   return { w: 140, h: 110 };
-        case "hexagon":    return { w: 150, h: 80 };
-        case "document":   return { w: 150, h: 90 };
-        case "manualinput": return { w: 150, h: 80 };
-        case "predefined": return { w: 160, h: 80 };
-        case "storage":    return { w: 150, h: 80 };
-        case "delay":      return { w: 140, h: 70 };
-        case "onpage":     return { w: 80, h: 80 };
-        case "offpage":    return { w: 140, h: 90 };
-        case "looplimit":  return { w: 150, h: 90 };
-        case "manualop":   return { w: 150, h: 80 };
-        case "and":        return { w: 120, h: 80 };
-        case "or":         return { w: 120, h: 80 };
-        case "xor":        return { w: 130, h: 80 };
-        case "nand":       return { w: 130, h: 80 };
-        case "nor":        return { w: 130, h: 80 };
-        case "image":      return { w: 180, h: 140 };
-        default:           return { w: 150, h: 80 };
-        }
     }
 
     shapeOptions(kind) {
@@ -819,8 +592,22 @@ export class MainForm extends Form {
         options.textItalic = this.defaultTextItalic;
         options.textAlign = kind === "note" ? "left" : this.defaultTextAlign;
         options.textVAlign = kind === "note" ? "top" : this.defaultTextVAlign;
-        options.rotation = this.defaultRotation;
         return options;
+    }
+
+    /* The style of the next line, whichever tool draws it. */
+    edgeOptions() {
+        return {
+            layer: this.activeLayer,
+            stroke: this.defaultStroke,
+            strokeWidth: this.defaultStrokeWidth,
+            dash: this.defaultDash,
+            route: this.defaultRoute,
+            textColor: this.defaultTextColor,
+            fontSize: this.defaultFontSize,
+            textBold: this.defaultTextBold,
+            textItalic: this.defaultTextItalic,
+        };
     }
 
     insertImage(path) {
@@ -857,377 +644,177 @@ export class MainForm extends Form {
     /* ------------------------------------------------------------- pointers */
 
     Canvas_MouseDown(x, y, button, ctrl, shift) {
+        /* One drag at a time: a second button does not start another over it. */
+        if (this.drag) return;
+        if (this.editing) this.commitEdit();
         Canvas.SetFocus();
         this.lastMouse = { x: x, y: y };
+        this.ctrlDown = ctrl === true;
         this.guides = null;
-
-        if (button === 2) {
-            this.drag = { kind: "pan", sx: x, sy: y,
-                          panX: this.panX, panY: this.panY };
-            Canvas.Cursor = "Grabbing";
-            return;
-        }
-        if (button === 3) {
-            /* The context menu is the canvas's; what it acts on is what was
-             * under the pointer, the way every other editor behaves. */
-            const world = this.toWorld(x, y);
-            const shape = this.doc.shapeAt(world.x, world.y);
-            const edge = shape ? null
-                : this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
-            if (shape) this.select([shape.id]);
-            else if (edge) this.select([edge.id]);
-            Canvas.PopupMenu(x, y);
-            return;
-        }
-        if (button !== 1) return;
-
-        if (this.editing) this.commitEdit();
+        this.clearNotice();
+        this.updateStatus();
 
         const world = this.toWorld(x, y);
+        if (button === 2 || (button === 1 && this.spaceDown)) {
+            this.drag = { kind: "pan", sx: x, sy: y,
+                          panX: this.panX, panY: this.panY };
+        } else if (button === 3) {
+            this.selectUnder(world);
+            Canvas.PopupMenu(x, y);
+        } else if (button === 1) {
+            if (this.tool !== "select") this.pressTool(world);
+            else if (!this.pressHandle(x, y, world))
+                this.pressObject(world, shift);
+        }
 
+        if (this.drag) this.drag.button = button;
+        this.updateCursor();
+    }
+
+    /* The context menu acts on what was under the pointer; on a shape that is
+     * already selected that is the whole selection, or Group and Align could
+     * never be reached from it. */
+    selectUnder(world) {
+        const object = this.doc.shapeAt(world.x, world.y) ||
+            this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
+        if (object && this.sel.indexOf(object.id) < 0) this.select([object.id]);
+    }
+
+    pressTool(world) {
+        if (!this.canEditActiveLayer()) return;
         if (this.tool === "connect") {
             const from = this.doc.shapeAt(world.x, world.y);
-            if (from && this.canEditActiveLayer())
+            if (from)
                 this.drag = { kind: "connect", from: from.id,
                               at: world, target: null };
+            else
+                this.setStatus(Locale.Text("Start the connector on a shape."));
             return;
         }
+        const line = this.tool === "line" || this.tool === "arrow";
+        this.drag = { kind: line ? "freeLine" : "create", tool: this.tool,
+                      start: world, at: world };
+    }
 
-        if (this.tool === "line" || this.tool === "arrow") {
-            if (!this.canEditActiveLayer()) return;
-            this.drag = { kind: "freeLine", tool: this.tool,
-                          start: world, at: world };
-            return;
-        }
-
-        if (this.tool !== "select") {
-            if (!this.canEditActiveLayer()) return;
-            this.drag = { kind: "create", tool: this.tool,
-                          start: world, at: world };
-            return;
-        }
-
-        const handle = this.handleAt(x, y);
-        if (handle) {
+    pressHandle(x, y, world) {
+        const dir = this.handleAt(x, y);
+        if (dir) {
             const shape = this.selectedShapes()[0];
             this.drag = {
-                kind: "resize", dir: handle, id: shape.id,
-                start: world,
+                kind: "resize", dir: dir, id: shape.id, start: world,
                 orig: { x: shape.x, y: shape.y, w: shape.w, h: shape.h },
                 before: this.snapshot(),
             };
+            return true;
+        }
+
+        const handle = this.edgeHandleAt(x, y);
+        if (!handle) return false;
+        const edge = this.doc.edgeById(handle.id);
+        const before = this.snapshot();
+        if (handle.kind === "endpoint") {
+            this.drag = {
+                kind: "endpoint", id: edge.id, end: handle.end,
+                anchor: edgeEndpoint(this.doc, edge, handle.end),
+                wasAttached: !!(handle.end === "start" ? edge.from : edge.to),
+                targetId: "", port: null, moved: false, before: before,
+            };
+        } else if (handle.kind === "addBend") {
+            this.drag = { kind: "addBend", id: edge.id, point: handle.point,
+                          index: handle.index, inserted: false,
+                          before: before };
+        } else {
+            this.drag = { kind: "bend", id: edge.id, index: handle.index,
+                          before: before };
+        }
+        return true;
+    }
+
+    pressObject(world, shift) {
+        const object = this.doc.shapeAt(world.x, world.y) ||
+            this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
+        if (!object) {
+            const base = shift ? this.sel.slice() : [];
+            if (!shift) this.select([]);
+            this.drag = { kind: "band", start: world, at: world, base: base };
             return;
         }
 
-        const bend = this.edgeHandleAt(x, y);
-        if (bend) {
-            const edge = this.doc.edgeById(bend.id);
-            if (!edge) return;
-            const before = this.snapshot();
-            if (bend.kind === "endpoint") {
-                this.drag = {
-                    kind: "endpoint", id: edge.id, end: bend.end,
-                    anchor: edgeEndpoint(this.doc, edge, bend.end),
-                    wasAttached: bend.end === "start" ? !!edge.from : !!edge.to,
-                    targetId: "", port: null,
-                    moved: false, before: before,
-                };
-            } else if (bend.kind === "addBend") {
-                this.drag = { kind: "addBend", id: edge.id,
-                              point: bend.point, before: before,
-                              inserted: false };
-            } else {
-                this.drag = { kind: "bend", id: edge.id,
-                              index: bend.index, before: before };
-            }
-            Canvas.Redraw();
+        if (shift) this.toggleSelection(object.id);
+        else if (this.sel.indexOf(object.id) < 0) this.select([object.id]);
+        if (this.sel.indexOf(object.id) < 0) return;
+
+        /* A connector held by its shapes goes where they go: a press only
+         * selects it. Everything else drags the selection. */
+        if (object.from || object.to) {
+            if (!shift) this.select([object.id]);
             return;
         }
-
-        const shape = this.doc.shapeAt(world.x, world.y);
-        if (shape) {
-            if (shift) {
-                this.toggleSelection(shape.id);
-            } else if (this.sel.indexOf(shape.id) < 0) {
-                this.select([shape.id]);
-            }
-
-            if (this.sel.indexOf(shape.id) >= 0) {
-                const items = [];
-                for (const s of this.selectedShapes())
-                    items.push({ id: s.id, x: s.x, y: s.y });
-                this.drag = { kind: "move", start: world,
-                              before: this.snapshot(), items: items };
-            }
-            return;
-        }
-
-        const edge = this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
-        if (edge) {
-            if (shift) {
-                this.toggleSelection(edge.id);
-            } else {
-                this.select([edge.id]);
-                if (!edge.from && !edge.to) {
-                    this.drag = {
-                        kind: "moveLine", id: edge.id, start: world,
-                        x1: edge.x1, y1: edge.y1, x2: edge.x2, y2: edge.y2,
-                        waypoints: (edge.waypoints || []).map(
-                            (p) => ({ x: p.x, y: p.y })),
-                        before: this.snapshot(),
-                    };
-                }
-            }
-            return;
-        }
-
-        const base = shift ? this.sel.slice() : [];
-        if (!shift) this.select([]);
-        this.drag = { kind: "band", start: world, at: world, base: base };
+        this.drag = {
+            kind: "move", start: world, before: this.snapshot(),
+            box: boundsOf(this.selectedShapes()),
+            pieces: movingPieces(this.doc, this.sel),
+        };
     }
 
     Canvas_MouseMove(x, y, button, ctrl, shift) {
         this.lastMouse = { x: x, y: y };
-        if (!this.drag) return;
-
-        const world = this.toWorld(x, y);
-        const d = this.drag;
-
-        if (d.kind === "pan") {
-            this.panX = d.panX + (x - d.sx);
-            this.panY = d.panY + (y - d.sy);
-            Canvas.Redraw();
+        this.ctrlDown = ctrl === true;
+        if (!this.drag) {
+            this.updateCursor();
             return;
         }
-
-        if (d.kind === "move") {
-            let dx = this.snap(world.x - d.start.x);
-            let dy = this.snap(world.y - d.start.y);
-            let lockX = false, lockY = false;
-            if (shift) {
-                if (Math.abs(dx) >= Math.abs(dy)) { dy = 0; lockY = true; }
-                else { dx = 0; lockX = true; }
-            }
-
-            /* The grid gives the coarse position; a neighbour's edge or centre
-             * gets the last few units, which is what makes boxes line up. */
-            const moving = new Set();
-            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            for (const item of d.items) {
-                const shape = this.doc.shapeById(item.id);
-                if (!shape) continue;
-                moving.add(item.id);
-                x0 = Math.min(x0, item.x);
-                y0 = Math.min(y0, item.y);
-                x1 = Math.max(x1, item.x + shape.w);
-                y1 = Math.max(y1, item.y + shape.h);
-            }
-
-            if (moving.size) {
-                const rect = { x: x0 + dx, y: y0 + dy, w: x1 - x0, h: y1 - y0 };
-                const snap = this.guideMove(
-                    rect, this.guideTargets(moving), 6 / this.zoom,
-                    lockX, lockY);
-                dx += snap.dx;
-                dy += snap.dy;
-                this.guides = snap.guides;
-            }
-
-            for (const item of d.items) {
-                const shape = this.doc.shapeById(item.id);
-                if (!shape) continue;
-                shape.x = item.x + dx;
-                shape.y = item.y + dy;
-            }
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "resize") {
-            this.resizeShape(d, world);
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "freeLine") {
-            d.at = world;
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "endpoint") {
-            const edge = this.doc.edgeById(d.id);
-            if (!edge) return;
-            if (!d.moved &&
-                Math.hypot(world.x - d.anchor.x, world.y - d.anchor.y) < 2)
-                return;
-
-            if (!d.moved && d.wasAttached) {
-                if (d.end === "start") {
-                    edge.from = "";
-                    edge.fromSide = "";
-                    edge.fromPort = null;
-                    edge.x1 = d.anchor.x;
-                    edge.y1 = d.anchor.y;
-                } else {
-                    edge.to = "";
-                    edge.toSide = "";
-                    edge.toPort = null;
-                    edge.x2 = d.anchor.x;
-                    edge.y2 = d.anchor.y;
-                }
-            }
-            d.moved = true;
-
-            const x = this.snap(world.x), y = this.snap(world.y);
-            if (d.end === "start") { edge.x1 = x; edge.y1 = y; }
-            else { edge.x2 = x; edge.y2 = y; }
-
-            const target = this.doc.shapeAt(world.x, world.y);
-            d.targetId = target ? target.id : "";
-            d.port = target ? nearestPort(target, world) : null;
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "addBend") {
-            const edge = this.doc.edgeById(d.id);
-            if (!edge) return;
-            const far = Math.hypot(world.x - d.point.x, world.y - d.point.y);
-            if (!d.inserted && far < 3) return;
-            if (!d.inserted) {
-                if (!edge.waypoints) edge.waypoints = [];
-                edge.waypoints.push({ x: d.point.x, y: d.point.y });
-                d.inserted = true;
-                d.index = edge.waypoints.length - 1;
-            }
-            edge.waypoints[d.index] = {
-                x: this.snap(world.x), y: this.snap(world.y),
-            };
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "bend") {
-            const edge = this.doc.edgeById(d.id);
-            if (edge && edge.waypoints && edge.waypoints[d.index]) {
-                edge.waypoints[d.index] = {
-                    x: this.snap(world.x), y: this.snap(world.y),
-                };
-            }
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "moveLine") {
-            let dx = this.snap(world.x - d.start.x);
-            let dy = this.snap(world.y - d.start.y);
-            if (shift) {
-                if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
-                else dx = 0;
-            }
-            const edge = this.doc.edgeById(d.id);
-            if (edge) {
-                edge.x1 = d.x1 + dx;
-                edge.y1 = d.y1 + dy;
-                edge.x2 = d.x2 + dx;
-                edge.y2 = d.y2 + dy;
-                for (let i = 0; i < (edge.waypoints || []).length; i++) {
-                    const original = d.waypoints[i];
-                    if (!original) continue;
-                    edge.waypoints[i] = {
-                        x: original.x + dx, y: original.y + dy,
-                    };
-                }
-            }
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "create") {
-            d.at = world;
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "connect") {
-            d.at = world;
-            const target = this.doc.shapeAt(world.x, world.y);
-            d.target = target && target.id !== d.from ? target.id : null;
-            Canvas.Redraw();
-            return;
-        }
-
-        if (d.kind === "band") {
-            d.at = world;
-            Canvas.Redraw();
-        }
+        moveGesture(this, { x: x, y: y, world: this.toWorld(x, y),
+                            shift: shift });
+        Canvas.Redraw();
     }
 
     Canvas_MouseUp(x, y, button, ctrl, shift) {
-        if (!this.drag) return;
-        const d = this.drag;
-        this.drag = null;
-        this.guides = null;
-
-        if (d.kind === "pan") {
-            Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
-            return;
-        }
-
-        if (d.kind === "addBend" && !d.inserted) {
-            this.refreshAll();
-            return;
-        }
-
-        if (d.kind === "endpoint") {
-            this.finishEndpoint(d, this.toWorld(x, y));
-            return;
-        }
-
-        if (d.kind === "move" || d.kind === "resize" ||
-            d.kind === "moveLine" || d.kind === "bend" ||
-            d.kind === "addBend") {
-            const after = this.snapshot();
-            if (d.before !== after) {
-                let step = Locale.Text("Move");
-                if (d.kind === "resize") step = Locale.Text("Resize");
-                else if (d.kind === "bend") step = Locale.Text("Move bend");
-                else if (d.kind === "addBend") step = Locale.Text("Add bend");
-                this.pushUndo(step, d.before);
-            }
-            this.refreshAll();
-            return;
-        }
-
-        if (d.kind === "freeLine") {
-            this.finishFreeLine(d, this.toWorld(x, y));
-            return;
-        }
-
-        if (d.kind === "create") {
-            this.finishCreate(d, this.toWorld(x, y));
-            return;
-        }
-
-        if (d.kind === "connect") {
-            this.finishConnect(d);
-            return;
-        }
-
-        if (d.kind === "band") {
-            d.at = this.toWorld(x, y);
-            this.finishBand(d);
-        }
+        if (!this.drag || button !== this.drag.button) return;
+        endGesture(this, { x: x, y: y, world: this.toWorld(x, y),
+                           shift: shift });
+        this.updateCursor();
+        Canvas.Redraw();
     }
 
-    Canvas_MouseCancel() {
+    /* Escape, or something else taking the pointer: the page goes back to what
+     * it was on the press. */
+    cancelDrag() {
         const d = this.drag;
         this.drag = null;
         this.guides = null;
-        Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
+        this.updateCursor();
         if (d && d.before) this.applySnapshot(d.before);
         else Canvas.Redraw();
+    }
+
+    /* The release of a key held here is heard by whoever has the focus next. */
+    Canvas_LostFocus() {
+        this.ctrlDown = false;
+        this.spaceDown = false;
+    }
+
+    Canvas_MouseCancel() { this.cancelDrag(); }
+
+    /* What a press here would do, said before it is made. */
+    cursorAt(x, y) {
+        if (this.drag && this.drag.kind === "pan") return "Grabbing";
+        if (this.spaceDown) return "Grab";
+        if (this.tool !== "select") return "Crosshair";
+        const dir = this.drag && this.drag.kind === "resize"
+            ? this.drag.dir : this.handleAt(x, y);
+        if (dir) return RESIZE_CURSORS[dir];
+        if (this.edgeHandleAt(x, y)) return "Hand";
+        const world = this.toWorld(x, y);
+        if (this.doc.shapeAt(world.x, world.y)) return "Move";
+        if (this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom))
+            return "Hand";
+        return "Arrow";
+    }
+
+    updateCursor() {
+        const cursor = this.cursorAt(this.lastMouse.x, this.lastMouse.y);
+        if (Canvas.Cursor !== cursor) Canvas.Cursor = cursor;
     }
 
     Canvas_MouseLeave() {
@@ -1275,7 +862,14 @@ export class MainForm extends Form {
         }
     }
 
+    /* The wheel does not say which keys are down; the last motion and the key
+     * events do. */
     Canvas_MouseWheel(dx, dy) {
+        if (this.ctrlDown) {
+            this.zoomTo(this.zoom * Math.pow(WHEEL_ZOOM, -(dy || 0)),
+                        this.lastMouse.x, this.lastMouse.y);
+            return true;
+        }
         this.panX -= (dx || 0) * 30;
         this.panY -= (dy || 0) * 30;
         Canvas.Redraw();
@@ -1287,7 +881,7 @@ export class MainForm extends Form {
         const file = paths[0];
         if (!File.Exists(file)) return;
         if (isImagePath(file)) {
-            this.guard(() => this.insertImage(file));
+            this.insertImage(file);
             return;
         }
         this.guard(() => this.openDocument(file));
@@ -1296,169 +890,6 @@ export class MainForm extends Form {
     Canvas_FileDrop(paths) { this.openDropped(paths); }
 
     Form_FileDrop(paths) { this.openDropped(paths); }
-
-    resizeShape(d, world) {
-        const shape = this.doc.shapeById(d.id);
-        if (!shape) return;
-        const o = d.orig;
-        const dx = world.x - d.start.x;
-        const dy = world.y - d.start.y;
-
-        let x = o.x, y = o.y, w = o.w, h = o.h;
-
-        if (d.dir.indexOf("e") >= 0)
-            w = Math.max(MIN_SIZE, this.snap(o.x + o.w + dx) - x);
-        if (d.dir.indexOf("s") >= 0)
-            h = Math.max(MIN_SIZE, this.snap(o.y + o.h + dy) - y);
-        if (d.dir.indexOf("w") >= 0) {
-            x = Math.min(this.snap(o.x + dx), o.x + o.w - MIN_SIZE);
-            w = o.x + o.w - x;
-        }
-        if (d.dir.indexOf("n") >= 0) {
-            y = Math.min(this.snap(o.y + dy), o.y + o.h - MIN_SIZE);
-            h = o.y + o.h - y;
-        }
-
-        const targets = this.guideTargets(new Set([shape.id]));
-        const aligned = this.guideResize({ x: x, y: y, w: w, h: h }, d.dir,
-                                          targets, 6 / this.zoom);
-        shape.x = aligned.x;
-        shape.y = aligned.y;
-        shape.w = aligned.w;
-        shape.h = aligned.h;
-        this.guides = aligned.guides;
-    }
-
-    finishCreate(d, end) {
-        if (!this.canEditActiveLayer()) return;
-        const r = rectOf(d.start, end);
-        const before = this.snapshot();
-        let x, y, w, h;
-
-        if (r.w < 12 || r.h < 12) {
-            const size = this.defaultSize(d.tool);
-            x = this.snap(d.start.x - size.w / 2);
-            y = this.snap(d.start.y - size.h / 2);
-            w = size.w;
-            h = size.h;
-        } else {
-            x = this.snap(r.x);
-            y = this.snap(r.y);
-            w = Math.max(MIN_SIZE, this.snap(r.w));
-            h = Math.max(MIN_SIZE, this.snap(r.h));
-        }
-
-        const options = this.shapeOptions(d.tool);
-        options.layer = this.activeLayer;
-        const shape = this.doc.addShape(d.tool, x, y, w, h, options);
-        this.select([shape.id]);
-        this.pushUndo(Locale.Text("Create shape"), before);
-        this.chooseTool("select", BtnToolSelect);
-
-        if (d.tool === "text") this.beginEdit(shape);
-        this.refreshAll();
-    }
-
-    finishEndpoint(d, world) {
-        if (!d.moved) return;
-        const edge = this.doc.edgeById(d.id);
-        if (!edge) return;
-
-        const target = this.doc.shapeAt(world.x, world.y);
-        const port = target ? nearestPort(target, world) : null;
-        const side = port ? port.side : "";
-
-        if (target && port) {
-            if (d.end === "start") {
-                edge.from = target.id;
-                edge.fromSide = side;
-                edge.fromPort = { x: port.port.x, y: port.port.y };
-                edge.x1 = undefined;
-                edge.y1 = undefined;
-            } else {
-                edge.to = target.id;
-                edge.toSide = side;
-                edge.toPort = { x: port.port.x, y: port.port.y };
-                edge.x2 = undefined;
-                edge.y2 = undefined;
-            }
-        }
-
-        let step = Locale.Text("Move endpoint");
-        if (target) step = Locale.Text("Connect endpoint");
-        else if (d.wasAttached) step = Locale.Text("Detach endpoint");
-
-        this.pushUndo(step, d.before);
-        this.refreshAll();
-    }
-
-    finishFreeLine(d, end) {
-        if (!this.canEditActiveLayer()) return;
-        const dx = end.x - d.start.x;
-        const dy = end.y - d.start.y;
-        if (Math.hypot(dx, dy) < 6) return;
-
-        const before = this.snapshot();
-        const edge = this.doc.addLine(d.start.x, d.start.y, end.x, end.y, {
-            layer: this.activeLayer,
-            arrowEnd: d.tool === "arrow",
-            stroke: this.defaultStroke,
-            strokeWidth: this.defaultStrokeWidth,
-            dash: this.defaultDash,
-            route: this.defaultRoute,
-            textColor: this.defaultTextColor,
-            fontSize: this.defaultFontSize,
-            textBold: this.defaultTextBold,
-            textItalic: this.defaultTextItalic,
-        });
-
-        this.select([edge.id]);
-        this.pushUndo(d.tool === "arrow" ? Locale.Text("Draw arrow")
-                                         : Locale.Text("Draw line"), before);
-        this.chooseTool("select", BtnToolSelect);
-        this.refreshAll();
-    }
-
-    finishConnect(d) {
-        if (!this.canEditActiveLayer()) return;
-        if (!d.target || d.target === d.from) {
-            this.statusText = Locale.Text("Drop the connector on another shape.");
-            this.updateStatus();
-            Canvas.Redraw();
-            return;
-        }
-
-        const before = this.snapshot();
-        const edge = this.doc.addEdge(d.from, d.target, {
-            stroke: this.defaultStroke,
-            layer: this.activeLayer,
-            strokeWidth: this.defaultStrokeWidth,
-            dash: this.defaultDash,
-            route: this.defaultRoute,
-            textColor: this.defaultTextColor,
-            fontSize: this.defaultFontSize,
-            textBold: this.defaultTextBold,
-            textItalic: this.defaultTextItalic,
-        });
-        if (!edge) return;
-
-        this.select([edge.id]);
-        this.pushUndo(Locale.Text("Connect shapes"), before);
-        this.chooseTool("select", BtnToolSelect);
-        this.setStatus(Locale.Text("Connector added."));
-        this.refreshAll();
-    }
-
-    finishBand(d) {
-        const band = rectOf(d.start, d.at);
-        const ids = d.base.slice();
-        for (const s of this.doc.shapes) {
-            if (ids.indexOf(s.id) >= 0) continue;
-            if (rectsIntersect(band, { x: s.x, y: s.y, w: s.w, h: s.h }))
-                ids.push(s.id);
-        }
-        this.select(ids);
-    }
 
     /* ---------------------------------------------------------------- text */
 
@@ -1470,31 +901,35 @@ export class MainForm extends Form {
         let x, y, w, h;
 
         if (isEdge) {
-            const points = edgeRoute(this.doc, object);
-            const at = edgeMidpoint(points) || { x: 0, y: 0 };
+            const at = edgeMidpoint(edgeRoute(this.doc, object)) ||
+                       { x: 0, y: 0 };
             w = 200;
-            h = 36;
-            x = this.panX + at.x * this.zoom - w / 2;
-            y = this.panY + at.y * this.zoom - h / 2;
-            this.editing = { kind: "edge", id: object.id };
+            h = EDIT_MIN_H;
+            x = at.x;
+            y = at.y;
         } else {
             const box = shapeRectBounds(object);
             w = Math.max(140, box.w * this.zoom);
-            h = 38;
-            x = this.panX + (box.x + box.w / 2) * this.zoom - w / 2;
-            y = this.panY + (box.y + box.h / 2) * this.zoom - h / 2;
-            this.editing = { kind: "shape", id: object.id };
+            h = Math.max(EDIT_MIN_H, box.h * this.zoom);
+            x = box.x + box.w / 2;
+            y = box.y + box.h / 2;
         }
+        this.editing = { kind: isEdge ? "edge" : "shape", id: object.id };
 
         const size = clamp(Math.round((object.fontSize || 12) * this.zoom), 10, 38);
         TxtEdit.Font = "Sans " + size;
+        TxtEdit.Alignment = isEdge ? "Center"
+            : object.textAlign === "left" || object.kind === "note" ? "Left"
+            : object.textAlign === "right" ? "Right" : "Center";
         TxtEdit.Text = object.text || "";
-        TxtEdit.Move(Math.round(x), Math.round(y));
+        TxtEdit.Move(Math.round(this.panX + x * this.zoom - w / 2),
+                     Math.round(this.panY + y * this.zoom - h / 2));
         TxtEdit.Resize(Math.round(w), Math.round(h));
         TxtEdit.Visible = true;
         TxtEdit.Raise();
         TxtEdit.SetFocus();
-        TxtEdit.SelectAll();
+        TxtEdit.Select(1, 1, TxtEdit.Text.length);
+        this.setStatus(Locale.Text("Enter keeps the text, Shift+Enter starts a line, Escape cancels."));
     }
 
     commitEdit() {
@@ -1503,6 +938,7 @@ export class MainForm extends Form {
 
         const value = TxtEdit.Text;
         this.editing = null;
+        this.clearNotice();
         TxtEdit.Visible = false;
         Canvas.SetFocus();
 
@@ -1534,24 +970,55 @@ export class MainForm extends Form {
     cancelEdit() {
         if (!this.editing) return;
         this.editing = null;
+        this.clearNotice();
+        this.updateStatus();
         TxtEdit.Visible = false;
         Canvas.SetFocus();
         Canvas.Redraw();
     }
 
-    TxtEdit_Activate() { this.commitEdit(); }
-
-    TxtEdit_KeyPress(key) {
+    /* Before the editor takes them: Enter is a new line to it, and here only
+     * Shift+Enter is. */
+    TxtEdit_KeyPreview(key, ctrl, shift) {
         if (key === "Escape") {
             this.cancelEdit();
+            return true;
+        }
+        if ((key === "Return" || key === "KP_Enter") && !shift) {
+            this.commitEdit();
             return true;
         }
         return false;
     }
 
-    TxtEdit_LostFocus() { this.commitEdit(); }
+    TxtEdit_LostFocus() {
+        this.setTyping(false);
+        this.commitEdit();
+    }
 
-    /* ------------------------------------------------------------ selection */
+    /* A menu's accelerator is taken before the focused control sees the key,
+     * so with a shape selected, Delete in a name field took the shape. A
+     * command that is not enabled lets its key through, and the fields have
+     * their own copy, paste and undo. */
+    setTyping(value) {
+        this.typing = value;
+        this.refreshActions();
+    }
+
+    TxtEdit_GotFocus()          { this.setTyping(true); }
+    TxtPageName_GotFocus()      { this.setTyping(true); }
+    TxtLayerName_GotFocus()     { this.setTyping(true); }
+    TxtLibraryFilter_GotFocus() { this.setTyping(true); }
+    SpnStrokeWidth_GotFocus()   { this.setTyping(true); }
+    SpnFont_GotFocus()          { this.setTyping(true); }
+    SpnRotation_GotFocus()      { this.setTyping(true); }
+
+    TxtLibraryFilter_LostFocus() { this.setTyping(false); }
+    SpnStrokeWidth_LostFocus()   { this.setTyping(false); }
+    SpnFont_LostFocus()          { this.setTyping(false); }
+    SpnRotation_LostFocus()      { this.setTyping(false); }
+
+    /* ------------------------------------------------------------ clipboard */
 
     deleteSelection() {
         if (!this.sel.length) return;
@@ -1563,77 +1030,21 @@ export class MainForm extends Form {
     }
 
     nudge(dx, dy) {
-        const shapes = this.selectedShapes();
-        const lines = this.selectedEdges()
-            .filter((e) => !e.from && !e.to);
-        if (!shapes.length && !lines.length) return;
+        const pieces = movingPieces(this.doc, this.sel);
+        if (!pieces.shapes.length && !pieces.edges.length) return;
         const before = this.snapshot();
-        for (const s of shapes) { s.x += dx; s.y += dy; }
-        for (const e of lines) {
-            e.x1 += dx; e.y1 += dy;
-            e.x2 += dx; e.y2 += dy;
-            for (const point of e.waypoints || []) {
-                point.x += dx; point.y += dy;
-            }
-        }
+        movePieces(this.doc, pieces, dx, dy);
         this.pushUndo(Locale.Text("Move"), before);
         this.refreshAll();
     }
 
-    selectionData() {
-        const shapes = this.selectedShapes();
-        const ids = new Set();
-        for (const s of shapes) ids.add(s.id);
-
-        const outShapes = [];
-        for (const s of this.doc.shapes) {
-            if (!ids.has(s.id)) continue;
-            outShapes.push({
-                id: s.id, kind: s.kind, group: s.group,
-                x: s.x, y: s.y, w: s.w, h: s.h, rotation: s.rotation,
-                text: s.text, fill: s.fill, stroke: s.stroke,
-                strokeWidth: s.strokeWidth, dash: s.dash,
-                textColor: s.textColor, fontSize: s.fontSize, radius: s.radius,
-                textBold: s.textBold, textItalic: s.textItalic,
-                textAlign: s.textAlign, textVAlign: s.textVAlign,
-                image: s.image || "", vector: s.vector || null,
-            });
-        }
-
-        const outEdges = [];
-        for (const e of this.doc.edges) {
-            const loose = !e.from || !e.to;
-            if (loose) {
-                if (this.sel.indexOf(e.id) < 0) continue;
-                if (e.from && !ids.has(e.from)) continue;
-                if (e.to && !ids.has(e.to)) continue;
-            } else if (!ids.has(e.from) || !ids.has(e.to)) {
-                continue;
-            }
-            if (!this.doc.canSelect(e)) continue;
-            outEdges.push({
-                id: e.id, from: e.from, to: e.to, text: e.text,
-                fromSide: e.fromSide, toSide: e.toSide,
-                fromPort: e.fromPort ? { x: e.fromPort.x, y: e.fromPort.y } : null,
-                toPort: e.toPort ? { x: e.toPort.x, y: e.toPort.y } : null,
-                x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
-                arrowStart: e.arrowStart === true,
-                arrowEnd: e.arrowEnd !== false,
-                route: e.route || "orthogonal",
-                waypoints: (e.waypoints || []).map((p) => ({ x: p.x, y: p.y })),
-                stroke: e.stroke, strokeWidth: e.strokeWidth,
-                dash: e.dash, dashed: e.dashed, textColor: e.textColor,
-                fontSize: e.fontSize, textBold: e.textBold,
-                textItalic: e.textItalic,
-            });
-        }
-        return { shapes: outShapes, edges: outEdges };
-    }
+    selectionData() { return this.doc.extract(this.sel); }
 
     copySelection() {
         const data = this.selectionData();
         if (!data.shapes.length && !data.edges.length) return false;
         this.clipboard = JSON.stringify(data);
+        this.pasteCount = 0;
         this.refreshActions();
         this.setStatus(Locale.Text("Copied."));
         return true;
@@ -1643,82 +1054,18 @@ export class MainForm extends Form {
         if (!data || (!data.shapes.length && !data.edges.length)) return;
         if (!this.canEditActiveLayer()) return;
         const before = this.snapshot();
-        const renamed = new Map();
-        const groups = new Map();
-        const ids = [];
-
-        for (const raw of data.shapes) {
-            let group = "";
-            if (raw.group) {
-                if (!groups.has(raw.group))
-                    groups.set(raw.group, this.doc.newGroup());
-                group = groups.get(raw.group);
-            }
-            const shape = this.doc.addShape(
-                raw.kind, raw.x + dx, raw.y + dy, raw.w, raw.h,
-                { text: raw.text, fill: raw.fill, stroke: raw.stroke,
-                  strokeWidth: raw.strokeWidth, dash: raw.dash,
-                  textColor: raw.textColor, fontSize: raw.fontSize,
-                  radius: raw.radius, textBold: raw.textBold,
-                  textItalic: raw.textItalic, textAlign: raw.textAlign,
-                  textVAlign: raw.textVAlign, group: group,
-                  rotation: raw.rotation, image: raw.image,
-                  vector: raw.vector, layer: this.activeLayer });
-            renamed.set(raw.id, shape.id);
-            ids.push(shape.id);
-        }
-
-        for (const raw of data.edges || []) {
-            const from = raw.from ? renamed.get(raw.from) : "";
-            const to = raw.to ? renamed.get(raw.to) : "";
-            if (raw.from && !from) continue;
-            if (raw.to && !to) continue;
-
-            let edge;
-            if (!from && !to) {
-                edge = this.doc.addLine((raw.x1 || 0) + dx,
-                                        (raw.y1 || 0) + dy,
-                                        (raw.x2 || 0) + dx,
-                                        (raw.y2 || 0) + dy,
-                    { arrowStart: raw.arrowStart === true,
-                      arrowEnd: raw.arrowEnd !== false,
-                      text: raw.text, stroke: raw.stroke,
-                      strokeWidth: raw.strokeWidth, dash: raw.dash,
-                      route: raw.route, waypoints: (raw.waypoints || []).map(
-                          (p) => ({ x: p.x + dx, y: p.y + dy })),
-                      textColor: raw.textColor, fontSize: raw.fontSize,
-                      textBold: raw.textBold, textItalic: raw.textItalic,
-                      layer: this.activeLayer });
-            } else {
-                edge = this.doc.addEdge(from, to,
-                    { text: raw.text, stroke: raw.stroke,
-                      strokeWidth: raw.strokeWidth, dash: raw.dash,
-                      dashed: raw.dashed, route: raw.route,
-                      fromSide: raw.fromSide, toSide: raw.toSide,
-                      fromPort: raw.fromPort, toPort: raw.toPort,
-                      x1: from ? undefined : (raw.x1 || 0) + dx,
-                      y1: from ? undefined : (raw.y1 || 0) + dy,
-                      x2: to ? undefined : (raw.x2 || 0) + dx,
-                      y2: to ? undefined : (raw.y2 || 0) + dy,
-                      arrowStart: raw.arrowStart === true,
-                      arrowEnd: raw.arrowEnd !== false,
-                      waypoints: (raw.waypoints || []).map(
-                          (p) => ({ x: p.x + dx, y: p.y + dy })),
-                      textColor: raw.textColor,
-                      fontSize: raw.fontSize, textBold: raw.textBold,
-                      textItalic: raw.textItalic, layer: this.activeLayer });
-            }
-            if (edge) ids.push(edge.id);
-        }
-
+        const ids = this.doc.insert(data, dx, dy, this.activeLayer);
         this.select(ids);
         this.pushUndo(Locale.Text("Paste"), before);
         this.refreshAll();
     }
 
+    /* Each paste of the same copy lands a step further, or the second would
+     * hide the first. */
     pasteSelection() {
         if (!this.clipboard) return;
-        this.pasteData(JSON.parse(this.clipboard), PASTE_OFFSET, PASTE_OFFSET);
+        const offset = PASTE_OFFSET * (++this.pasteCount);
+        this.pasteData(JSON.parse(this.clipboard), offset, offset);
     }
 
     duplicateSelection() {
@@ -1737,10 +1084,12 @@ export class MainForm extends Form {
         this.cancelEdit();
         this.guides = null;
         const book = Document.fromJSON(JSON.parse(json));
+        /* The active layer is not in the snapshot: on the same page it stays
+         * where the person put it, if it is still there. */
+        if (book.active !== this.activePage) this.activeLayer = "";
         this.book = book;
         this.activePage = book.active;
         this.doc = book.pages[this.activePage];
-        this.activeLayer = this.defaultActiveLayer(this.doc);
         this.sel = this.sel.filter((id) => this.doc.canSelect(id));
         this.refreshAll();
     }
@@ -1756,6 +1105,19 @@ export class MainForm extends Form {
     }
 
     /* ---------------------------------------------------------------- files */
+
+    /* Where the dialogs open: beside the diagram, or beside what it was
+     * imported from. Never the application's own folder, which is no place
+     * for a person's files. */
+    workFolder() {
+        const source = this.path || this.importedFrom;
+        return source ? Path.Parent(source) : Environment.HomeDirectory;
+    }
+
+    baseName() {
+        const source = this.path || this.importedFrom;
+        return source ? Path.Stem(source) : "diagram";
+    }
 
     guard(action) {
         if (this.editing) this.commitEdit();
@@ -1782,7 +1144,7 @@ export class MainForm extends Form {
         this.zoom = 1;
         this.panX = 40;
         this.panY = 40;
-        this.statusText = this.toolHint("select");
+        this.clearNotice();
         this.refreshAll();
     }
 
@@ -1847,6 +1209,17 @@ export class MainForm extends Form {
         return true;
     }
 
+    /* The dialog asks before it replaces the file somebody picked, and not
+     * about the one the missing extension turns it into. */
+    withExtension(chosen, extension, write) {
+        if (Path.IsExtension(chosen, extension)) { write(chosen); return; }
+        const path = chosen + "." + extension;
+        if (!File.Exists(path)) { write(path); return; }
+        ConfirmForm.ask(Locale.Text("Replace the file?"),
+                        Locale.Text("{0} already exists.", Path.Name(path)),
+                        Locale.Text("Replace"), () => write(path));
+    }
+
     saveDocument(after) {
         if (this.editing) this.commitEdit();
         if (!this.path) { this.saveAs(after); return; }
@@ -1854,22 +1227,17 @@ export class MainForm extends Form {
     }
 
     saveAs(after) {
-        const source = this.path || this.importedFrom;
-        const folder = source ? Path.Parent(source) : Application.Directory;
-        let name = "diagram.draw";
-        if (this.path) name = Path.Name(this.path);
-        else if (this.importedFrom) name = Path.Stem(this.importedFrom) + ".draw";
         Dialog.SaveFile(Locale.Text("Save diagram"), {
-            Folder: folder,
-            Name: name,
+            Folder: this.workFolder(),
+            Name: this.baseName() + ".draw",
             Filters: [[Locale.Text("Bintana Draw diagram"), "*.draw"],
                       [Locale.Text("All files"), "*"]],
         }, (chosen) => {
-            let path = chosen;
             /* The document format is .draw, and only .draw: a Save As that
              * named the imported .drawio would overwrite it with JSON. */
-            if (!Path.IsExtension(path, "draw")) path += ".draw";
-            if (this.writeDocument(path) && after) after();
+            this.withExtension(chosen, "draw", (path) => {
+                if (this.writeDocument(path) && after) after();
+            });
         });
     }
 
@@ -1880,8 +1248,6 @@ export class MainForm extends Form {
             return;
         }
 
-        const base = this.path ? Path.Stem(this.path) : "diagram";
-        const folder = this.path ? Path.Parent(this.path) : Application.Directory;
         const title = kind === "png"
             ? Locale.Text("Export PNG")
             : Locale.Text("Export PDF");
@@ -1890,12 +1256,10 @@ export class MainForm extends Form {
             : Locale.Text("PDF document");
 
         Dialog.SaveFile(title, {
-            Folder: folder,
-            Name: base + "." + kind,
+            Folder: this.workFolder(),
+            Name: this.baseName() + "." + kind,
             Filters: [[filter, "*." + kind]],
-        }, (chosen) => {
-            let path = chosen;
-            if (!Path.IsExtension(path, kind)) path += "." + kind;
+        }, (chosen) => this.withExtension(chosen, kind, (path) => {
             this.exporting = true;
             let written = false;
             try {
@@ -1914,7 +1278,7 @@ export class MainForm extends Form {
             }
             if (written)
                 this.setStatus(Locale.Text("Exported {0}", Path.Name(path)));
-        });
+        }));
     }
 
     exportSize() {
@@ -2000,17 +1364,19 @@ export class MainForm extends Form {
     refreshActions() {
         if (!this.undo) return;
         const selected = this.sel.length > 0;
+        const page = !this.typing;
         const shapeCount = this.selectedShapes().length;
         const canAlign = shapeCount >= 2;
         const canDistribute = shapeCount >= 3;
 
-        this.ActUndo.Enabled      = this.undo.CanUndo;
-        this.ActRedo.Enabled      = this.undo.CanRedo;
-        this.ActCut.Enabled       = selected;
-        this.ActCopy.Enabled      = selected;
-        this.ActDelete.Enabled    = selected;
+        this.ActUndo.Enabled      = page && this.undo.CanUndo;
+        this.ActRedo.Enabled      = page && this.undo.CanRedo;
+        this.ActCut.Enabled       = page && selected;
+        this.ActCopy.Enabled      = page && selected;
+        this.ActDelete.Enabled    = page && selected;
         this.ActDuplicate.Enabled = selected;
-        this.ActPaste.Enabled     = !!this.clipboard;
+        this.ActPaste.Enabled     = page && !!this.clipboard;
+        this.ActSelectAll.Enabled = page;
 
         this.ActAlignLeft.Enabled   = canAlign;
         this.ActAlignCenter.Enabled = canAlign;
@@ -2091,7 +1457,7 @@ export class MainForm extends Form {
         BtnAlignRight.Active = align === "right";
         CmbVAlign.Index = vAlign === "top" ? 0 : (vAlign === "bottom" ? 2 : 1);
         SpnRotation.Value = object && object.from === undefined
-            ? Math.round(object.rotation || 0) : this.defaultRotation;
+            ? Math.round(object.rotation || 0) : 0;
         const route = edge ? (object.route || "orthogonal") : this.defaultRoute;
         CmbRoute.Index = route === "curved" ? 2
             : (route === "straight" ? 1 : 0);
@@ -2185,7 +1551,11 @@ export class MainForm extends Form {
     SpnRotation_Change() {
         if (this.syncingFormat) return;
         const value = Math.round(SpnRotation.Value);
-        this.defaultRotation = value;
+        if (!this.selectedShapes().length) {
+            /* An angle belongs to one shape; the next one starts upright. */
+            this.syncFormatControls();
+            return;
+        }
         this.applyFormat(Locale.Text("Rotate"), (o) => {
             if (o.from === undefined) o.rotation = value;
         });
@@ -2201,7 +1571,7 @@ export class MainForm extends Form {
     updateStatus() {
         if (!this.doc || !LblStatus) return;
 
-        if (this.sel.length) {
+        if (this.sel.length && !this.notice) {
             const n = this.sel.length;
             LblStatus.Text = Locale.Plural(
                 "{0} item selected", "{0} items selected", n, n);
@@ -2216,7 +1586,13 @@ export class MainForm extends Form {
 
     setStatus(text) {
         this.statusText = text;
+        this.notice = true;
         this.updateStatus();
+    }
+
+    clearNotice() {
+        this.statusText = "";
+        this.notice = false;
     }
 
     /* ------------------------------------------------------------- pages */
@@ -2330,7 +1706,10 @@ export class MainForm extends Form {
 
     TxtPageName_Activate() { this.renameActivePage(); }
 
-    TxtPageName_LostFocus() { this.renameActivePage(); }
+    TxtPageName_LostFocus() {
+        this.setTyping(false);
+        this.renameActivePage();
+    }
 
     /* -------------------------------------------------------------- library */
 
@@ -2504,10 +1883,8 @@ export class MainForm extends Form {
     }
 
     BtnLibraryImport_Click() {
-        const folder = this.path ? Path.Parent(this.path)
-                                 : Application.Directory;
         Dialog.OpenFile(Locale.Text("Import library"), {
-            Folder: folder,
+            Folder: this.workFolder(),
             Filters: [[Locale.Text("Bintana Draw library"), "*.btlib"],
                       [Locale.Text("Bintana Draw diagram"), "*.draw"],
                       [Locale.Text("draw.io library"), "*.xml"],
@@ -2538,14 +1915,10 @@ export class MainForm extends Form {
 
     BtnLibraryExport_Click() {
         if (!this.library.items.length) return;
-        const folder = this.path ? Path.Parent(this.path)
-                                 : Application.Directory;
         Dialog.SaveFile(Locale.Text("Export library"), {
-            Folder: folder, Name: "library.btlib",
+            Folder: this.workFolder(), Name: "library.btlib",
             Filters: [[Locale.Text("Bintana Draw library"), "*.btlib"]],
-        }, (chosen) => {
-            let path = chosen;
-            if (!Path.IsExtension(path, "btlib")) path += ".btlib";
+        }, (chosen) => this.withExtension(chosen, "btlib", (path) => {
             try {
                 File.SaveJson(path, this.library.toJSON());
                 this.setStatus(Locale.Text("Exported {0}", Path.Name(path)));
@@ -2553,7 +1926,7 @@ export class MainForm extends Form {
                 Message.Error(Locale.Text("Cannot save {0}: {1}"),
                               path, e.message);
             }
-        });
+        }));
     }
 
     /* ------------------------------------------------------------ layer verbs */
@@ -2642,7 +2015,10 @@ export class MainForm extends Form {
 
     TxtLayerName_Activate() { this.renameActiveLayer(); }
 
-    TxtLayerName_LostFocus() { this.renameActiveLayer(); }
+    TxtLayerName_LostFocus() {
+        this.setTyping(false);
+        this.renameActiveLayer();
+    }
 
     BtnLayerAssign_Click() {
         const layer = this.activeLayerObject();
@@ -2672,10 +2048,8 @@ export class MainForm extends Form {
 
     ActOpen_Execute() {
         this.guard(() => {
-            const folder = this.path ? Path.Parent(this.path)
-                                     : Application.Directory;
             Dialog.OpenFile(Locale.Text("Open diagram"), {
-                Folder: folder,
+                Folder: this.workFolder(),
                 Filters: [[Locale.Text("Bintana Draw diagram"), "*.draw"],
                           [Locale.Text("draw.io diagram"), "*.drawio"],
                           [Locale.Text("XML file"), "*.xml"],
@@ -2750,24 +2124,8 @@ export class MainForm extends Form {
     alignSelection(mode) {
         const shapes = this.selectedShapes();
         if (shapes.length < 2) return;
-        const bounds = this.shapesBounds(shapes);
         const before = this.snapshot();
-
-        for (const s of shapes) {
-            if (mode === "left")
-                s.x = bounds.x;
-            else if (mode === "center")
-                s.x = bounds.x + bounds.w / 2 - s.w / 2;
-            else if (mode === "right")
-                s.x = bounds.x + bounds.w - s.w;
-            else if (mode === "top")
-                s.y = bounds.y;
-            else if (mode === "middle")
-                s.y = bounds.y + bounds.h / 2 - s.h / 2;
-            else if (mode === "bottom")
-                s.y = bounds.y + bounds.h - s.h;
-        }
-
+        alignShapes(shapes, mode);
         this.pushUndo(Locale.Text("Align"), before);
         this.refreshAll();
     }
@@ -2775,30 +2133,8 @@ export class MainForm extends Form {
     distributeSelection(axis) {
         const shapes = this.selectedShapes();
         if (shapes.length < 3) return;
-
-        const sorted = shapes.slice().sort((a, b) => {
-            return axis === "horizontal"
-                ? (a.x + a.w / 2) - (b.x + b.w / 2)
-                : (a.y + a.h / 2) - (b.y + b.h / 2);
-        });
-
-        const first = axis === "horizontal"
-            ? sorted[0].x + sorted[0].w / 2
-            : sorted[0].y + sorted[0].h / 2;
-        const last = axis === "horizontal"
-            ? sorted[sorted.length - 1].x + sorted[sorted.length - 1].w / 2
-            : sorted[sorted.length - 1].y + sorted[sorted.length - 1].h / 2;
-        const step = (last - first) / (sorted.length - 1);
-
         const before = this.snapshot();
-        for (let i = 1; i < sorted.length - 1; i++) {
-            const s = sorted[i];
-            if (axis === "horizontal")
-                s.x = first + step * i - s.w / 2;
-            else
-                s.y = first + step * i - s.h / 2;
-        }
-
+        distributeShapes(shapes, axis);
         this.pushUndo(Locale.Text("Distribute"), before);
         this.refreshAll();
     }
@@ -2825,36 +2161,8 @@ export class MainForm extends Form {
     zOrder(mode) {
         const shapes = this.selectedShapes();
         if (!shapes.length) return;
-
         const before = this.snapshot();
-        const selected = new Set();
-        for (const s of shapes) selected.add(s.id);
-
-        if (mode === "front" || mode === "back") {
-            const chosen = this.doc.shapes.filter((s) => selected.has(s.id));
-            const rest = this.doc.shapes.filter((s) => !selected.has(s.id));
-            this.doc.shapes = mode === "front" ? rest.concat(chosen)
-                                               : chosen.concat(rest);
-        } else {
-            const ordered = shapes.slice().sort((a, b) =>
-                this.doc.shapes.indexOf(a) - this.doc.shapes.indexOf(b));
-            if (mode === "forward") ordered.reverse();
-
-            for (const shape of ordered) {
-                let at = this.doc.shapes.indexOf(shape);
-                if (at < 0) continue;
-                let to = at + (mode === "forward" ? 1 : -1);
-                while (to >= 0 && to < this.doc.shapes.length) {
-                    if (this.doc.shapes[to].layer === shape.layer) {
-                        const other = this.doc.shapes[to];
-                        this.doc.shapes[to] = shape;
-                        this.doc.shapes[at] = other;
-                        break;
-                    }
-                    to += mode === "forward" ? 1 : -1;
-                }
-            }
-        }
+        orderShapes(this.doc, shapes, mode);
 
         let step = Locale.Text("Bring to front");
         if (mode === "back") step = Locale.Text("Send to back");
@@ -2915,7 +2223,7 @@ export class MainForm extends Form {
     }
 
     MnuShortcuts_Click() {
-        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\n+ / −  Zoom\n0  Actual size\nMiddle drag  Pan\nWheel  Scroll\nDouble-click  Edit text"));
+        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\n+ / −  Zoom\n0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nDouble-click, F2, Enter  Edit text\nEscape  Back to selecting"));
     }
 
     MnuAbout_Click() {
@@ -2959,17 +2267,15 @@ export class MainForm extends Form {
     Form_KeyPress(key, ctrl, shift) {
         if (this.editing) return false;
 
+        if (key === "Control_L" || key === "Control_R") {
+            this.ctrlDown = true;
+            return false;
+        }
+
         if (key === "Escape") {
-            if (this.drag) {
-                const drag = this.drag;
-                this.drag = null;
-                this.guides = null;
-                Canvas.Cursor = this.tool === "select" ? "Arrow" : "Crosshair";
-                if (drag.before) this.applySnapshot(drag.before);
-                else Canvas.Redraw();
-            } else {
-                this.select([]);
-            }
+            if (this.drag) this.cancelDrag();
+            else if (this.tool !== "select") this.chooseTool("select");
+            else this.select([]);
             return true;
         }
 
@@ -2983,8 +2289,27 @@ export class MainForm extends Form {
         if (key === "plus" || key === "equal") { this.zoomBy(1.2); return true; }
         if (key === "minus") { this.zoomBy(1 / 1.2); return true; }
         if (key === "0") { this.ActZoomReset_Execute(); return true; }
+        if (key === "space" && Canvas.Focused) {
+            this.spaceDown = true;
+            this.updateCursor();
+            return true;
+        }
+        const enter = (key === "Return" || key === "KP_Enter") && Canvas.Focused;
+        if (key === "F2" || enter) {
+            if (this.sel.length !== 1) return false;
+            this.beginEdit(this.doc.find(this.sel[0]));
+            return true;
+        }
         if (key === "BackSpace") { this.deleteSelection(); return true; }
 
         return false;
+    }
+
+    Form_KeyRelease(key) {
+        if (key === "Control_L" || key === "Control_R") this.ctrlDown = false;
+        if (key === "space" && this.spaceDown) {
+            this.spaceDown = false;
+            this.updateCursor();
+        }
     }
 }

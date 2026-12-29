@@ -428,7 +428,9 @@
           "properties": {
             "Action": "ActNew",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "document-new-symbolic",
+            "Tooltip": "New"
           }
         },
         {
@@ -437,7 +439,9 @@
           "properties": {
             "Action": "ActOpen",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "document-open-symbolic",
+            "Tooltip": "Open…"
           }
         },
         {
@@ -446,7 +450,9 @@
           "properties": {
             "Action": "ActSave",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "document-save-symbolic",
+            "Tooltip": "Save"
           }
         },
         {
@@ -464,7 +470,9 @@
           "properties": {
             "Action": "ActUndo",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "edit-undo-symbolic",
+            "Tooltip": "Undo"
           }
         },
         {
@@ -473,7 +481,9 @@
           "properties": {
             "Action": "ActRedo",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "edit-redo-symbolic",
+            "Tooltip": "Redo"
           }
         },
         {
@@ -491,7 +501,9 @@
           "properties": {
             "Action": "ActZoomOut",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "zoom-out-symbolic",
+            "Tooltip": "Zoom Out"
           }
         },
         {
@@ -500,7 +512,9 @@
           "properties": {
             "Action": "ActZoomIn",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "zoom-in-symbolic",
+            "Tooltip": "Zoom In"
           }
         },
         {
@@ -509,7 +523,9 @@
           "properties": {
             "Action": "ActZoomFit",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "zoom-fit-best-symbolic",
+            "Tooltip": "Fit to Window"
           }
         },
         {
@@ -518,7 +534,9 @@
           "properties": {
             "Action": "ActImage",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "insert-image-symbolic",
+            "Tooltip": "Image…"
           }
         },
         {
@@ -536,7 +554,9 @@
           "properties": {
             "Action": "ActDelete",
             "Style": "flat",
-            "Height": 34
+            "Height": 34,
+            "Icon": "edit-delete-symbolic",
+            "Tooltip": "Delete"
           }
         }
       ]
@@ -653,34 +673,34 @@
           "type": "ToggleButton",
           "name": "BtnAlignLeft",
           "properties": {
-            "Text": "L",
             "Tooltip": "Align left",
             "AccessibleName": "Align left",
             "Width": 30,
-            "Height": 30
+            "Height": 30,
+            "Icon": "format-justify-left-symbolic"
           }
         },
         {
           "type": "ToggleButton",
           "name": "BtnAlignCenter",
           "properties": {
-            "Text": "C",
             "Tooltip": "Align center",
             "AccessibleName": "Align center",
             "Active": true,
             "Width": 30,
-            "Height": 30
+            "Height": 30,
+            "Icon": "format-justify-center-symbolic"
           }
         },
         {
           "type": "ToggleButton",
           "name": "BtnAlignRight",
           "properties": {
-            "Text": "R",
             "Tooltip": "Align right",
             "AccessibleName": "Align right",
             "Width": 30,
-            "Height": 30
+            "Height": 30,
+            "Icon": "format-justify-right-symbolic"
           }
         },
         {
@@ -755,7 +775,7 @@
           "name": "Palette",
           "properties": {
             "Arrangement": "Vertical",
-            "Spacing": 2,
+            "Spacing": 6,
             "Padding": "10",
             "Width": 184,
             "Style": "draw-sidebar"
@@ -771,129 +791,155 @@
               }
             },
             {
-              "type": "ToggleButton",
-              "name": "BtnToolSelect",
+              "type": "Grid",
+              "name": "ToolGrid",
               "properties": {
-                "Text": "Select",
-                "Active": true,
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolRect",
-              "properties": {
-                "Text": "Rectangle",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolRound",
-              "properties": {
-                "Text": "Rounded rectangle",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolEllipse",
-              "properties": {
-                "Text": "Ellipse",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolDiamond",
-              "properties": {
-                "Text": "Decision",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolTerminator",
-              "properties": {
-                "Text": "Terminator",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolData",
-              "properties": {
-                "Text": "Data",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolCylinder",
-              "properties": {
-                "Text": "Database",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolNote",
-              "properties": {
-                "Text": "Note",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolText",
-              "properties": {
-                "Text": "Text",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolConnect",
-              "properties": {
-                "Text": "Connector",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolLine",
-              "properties": {
-                "Text": "Line",
-                "HAlign": "Fill",
-                "Height": 25
-              }
-            },
-            {
-              "type": "ToggleButton",
-              "name": "BtnToolArrow",
-              "properties": {
-                "Text": "Arrow",
-                "HAlign": "Fill",
-                "Height": 25
-              }
+                "Columns": 4,
+                "RowSpacing": 4,
+                "ColumnSpacing": 4,
+                "Homogeneous": true,
+                "HAlign": "Fill"
+              },
+              "children": [
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolSelect",
+                  "properties": {
+                    "Active": true,
+                    "Height": 36,
+                    "Tooltip": "Select",
+                    "Icon": "bd-select-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolRect",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Rectangle",
+                    "Icon": "bd-rect-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolRound",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Rounded rectangle",
+                    "Icon": "bd-round-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolEllipse",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Ellipse",
+                    "Icon": "bd-ellipse-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolDiamond",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Decision",
+                    "Icon": "bd-diamond-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolTerminator",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Terminator",
+                    "Icon": "bd-terminator-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolData",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Data",
+                    "Icon": "bd-data-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolCylinder",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Database",
+                    "Icon": "bd-cylinder-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolNote",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Note",
+                    "Icon": "bd-note-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolText",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Text",
+                    "Icon": "bd-text-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolConnect",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Connector",
+                    "Icon": "bd-connect-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolLine",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Line",
+                    "Icon": "bd-line-symbolic",
+                    "Width": 38
+                  }
+                },
+                {
+                  "type": "ToggleButton",
+                  "name": "BtnToolArrow",
+                  "properties": {
+                    "Height": 36,
+                    "Tooltip": "Arrow",
+                    "Icon": "bd-arrow-symbolic",
+                    "Width": 38
+                  }
+                }
+              ]
             },
             {
               "type": "ComboBox",
               "name": "CmbMoreShapes",
               "properties": {
                 "HAlign": "Fill",
-                "Height": 25,
+                "Height": 32,
                 "AllowEmpty": true,
                 "AccessibleName": "More shapes"
               }
@@ -908,44 +954,58 @@
               }
             },
             {
-              "type": "Label",
-              "name": "LblFill",
+              "type": "Grid",
+              "name": "StyleGrid",
               "properties": {
-                "Text": "Fill",
-                "For": "BtnFill",
-                "Height": 22
-              }
-            },
-            {
-              "type": "ColorButton",
-              "name": "BtnFill",
-              "properties": {
-                "Value": "rgb(218,232,252)",
-                "AccessibleName": "Fill color",
-                "HAlign": "Start",
-                "Width": 70,
-                "Height": 25
-              }
-            },
-            {
-              "type": "Label",
-              "name": "LblLine",
-              "properties": {
-                "Text": "Line",
-                "For": "BtnLine",
-                "Height": 22
-              }
-            },
-            {
-              "type": "ColorButton",
-              "name": "BtnLine",
-              "properties": {
-                "Value": "rgb(108,142,191)",
-                "AccessibleName": "Line color",
-                "HAlign": "Start",
-                "Width": 70,
-                "Height": 25
-              }
+                "Columns": 2,
+                "RowSpacing": 4,
+                "ColumnSpacing": 12,
+                "HAlign": "Fill"
+              },
+              "children": [
+                {
+                  "type": "Label",
+                  "name": "LblFill",
+                  "properties": {
+                    "Text": "Fill",
+                    "For": "BtnFill",
+                    "Height": 22,
+                    "HAlign": "Start"
+                  }
+                },
+                {
+                  "type": "ColorButton",
+                  "name": "BtnFill",
+                  "properties": {
+                    "Value": "rgb(218,232,252)",
+                    "AccessibleName": "Fill color",
+                    "HAlign": "End",
+                    "Width": 70,
+                    "Height": 25
+                  }
+                },
+                {
+                  "type": "Label",
+                  "name": "LblLine",
+                  "properties": {
+                    "Text": "Line",
+                    "For": "BtnLine",
+                    "Height": 22,
+                    "HAlign": "Start"
+                  }
+                },
+                {
+                  "type": "ColorButton",
+                  "name": "BtnLine",
+                  "properties": {
+                    "Value": "rgb(108,142,191)",
+                    "AccessibleName": "Line color",
+                    "HAlign": "End",
+                    "Width": 70,
+                    "Height": 25
+                  }
+                }
+              ]
             }
           ]
         },
@@ -1017,6 +1077,43 @@
                     "separator": true
                   },
                   {
+                    "text": "Align",
+                    "children": [
+                      {
+                        "action": "ActAlignLeft"
+                      },
+                      {
+                        "action": "ActAlignCenter"
+                      },
+                      {
+                        "action": "ActAlignRight"
+                      },
+                      {
+                        "separator": true
+                      },
+                      {
+                        "action": "ActAlignTop"
+                      },
+                      {
+                        "action": "ActAlignMiddle"
+                      },
+                      {
+                        "action": "ActAlignBottom"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "Distribute",
+                    "children": [
+                      {
+                        "action": "ActDistributeHorizontal"
+                      },
+                      {
+                        "action": "ActDistributeVertical"
+                      }
+                    ]
+                  },
+                  {
                     "text": "Order",
                     "children": [
                       {
@@ -1054,19 +1151,19 @@
               }
             },
             {
-              "type": "TextBox",
+              "type": "TextEditor",
               "name": "TxtEdit",
               "properties": {
                 "X": 12,
                 "Y": 12,
                 "Width": 200,
-                "Height": 32,
+                "Height": 44,
                 "Visible": false,
                 "Font": "Sans 12",
-                "ActivatesDefault": false,
                 "AccessibleName": "Label text",
                 "Style": "inline-edit",
-                "Padding": "2 6"
+                "Padding": "2 6",
+                "Wrap": true
               }
             }
           ]
@@ -1398,32 +1495,36 @@
           "type": "Button",
           "name": "BtnPageAdd",
           "properties": {
-            "Text": "Add page",
-            "Height": 30
+            "Height": 30,
+            "Tooltip": "Add page",
+            "Icon": "list-add-symbolic"
           }
         },
         {
           "type": "Button",
           "name": "BtnPageRemove",
           "properties": {
-            "Text": "Remove page",
-            "Height": 30
+            "Height": 30,
+            "Tooltip": "Remove page",
+            "Icon": "list-remove-symbolic"
           }
         },
         {
           "type": "Button",
           "name": "BtnPageUp",
           "properties": {
-            "Text": "Move page up",
-            "Height": 30
+            "Height": 30,
+            "Tooltip": "Move page up",
+            "Icon": "go-up-symbolic"
           }
         },
         {
           "type": "Button",
           "name": "BtnPageDown",
           "properties": {
-            "Text": "Move page down",
-            "Height": 30
+            "Height": 30,
+            "Tooltip": "Move page down",
+            "Icon": "go-down-symbolic"
           }
         },
         {

@@ -4,6 +4,9 @@
   "startup": "TestForm",
   "sources": [
     "../../Diagram.js",
+    "../../Arrange.js",
+    "../../ShapeCatalog.js",
+    "../../Gestures.js",
     "../../DrawioImport.js",
     "../../Stencil.js",
     "../../StencilCatalog.js",

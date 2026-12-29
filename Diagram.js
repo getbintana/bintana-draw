@@ -403,6 +403,59 @@ export class Diagram {
         return null;
     }
 
+    /*
+     * The named objects as plain data, which is what the clipboard and the
+     * shape library hold. A connector comes along when both its shapes do; one
+     * with a loose end only when it was named itself.
+     */
+    extract(ids) {
+        const named = new Set(ids);
+        const has = (id) => !id || named.has(id);
+        return {
+            shapes: this.shapes.filter((s) => named.has(s.id)).map(copyShape),
+            edges: this.edges.filter((e) => {
+                if (!has(e.from) || !has(e.to) || !this.canSelect(e))
+                    return false;
+                return named.has(e.id) || (!!e.from && !!e.to);
+            }).map(copyEdge),
+        };
+    }
+
+    /* `extract`'s data back on a page, moved by `dx`,`dy` and all on one layer.
+     * Ids and groups are new ones, or a copy would join the original's group.
+     * Answers the ids it made. */
+    insert(data, dx, dy, layer) {
+        const names = new Map();
+        const groups = new Map();
+        const ids = [];
+
+        for (const raw of data.shapes) {
+            if (raw.group && !groups.has(raw.group))
+                groups.set(raw.group, this.newGroup());
+            const shape = this.addShape(
+                raw.kind, raw.x + dx, raw.y + dy, raw.w, raw.h,
+                { ...raw, layer: layer,
+                  group: raw.group ? groups.get(raw.group) : "" });
+            names.set(raw.id, shape.id);
+            ids.push(shape.id);
+        }
+
+        for (const raw of data.edges || []) {
+            const from = raw.from ? names.get(raw.from) : "";
+            const to = raw.to ? names.get(raw.to) : "";
+            if ((raw.from && !from) || (raw.to && !to)) continue;
+            const edge = this.addEdge(from, to, {
+                ...raw, layer: layer,
+                x1: number(raw.x1, 0) + dx, y1: number(raw.y1, 0) + dy,
+                x2: number(raw.x2, 0) + dx, y2: number(raw.y2, 0) + dy,
+                waypoints: (raw.waypoints || []).map(
+                    (p) => ({ x: p.x + dx, y: p.y + dy })),
+            });
+            if (edge) ids.push(edge.id);
+        }
+        return ids;
+    }
+
     /* What Delete removes: the named shapes and edges, and every edge left
      * hanging by a shape that went. */
     remove(ids) {
@@ -419,7 +472,6 @@ export class Diagram {
     }
 
     bounds() {
-        if (!this.shapes.length) return null;
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const shape of this.shapes) {
             if (!this.layerVisible(shape)) continue;

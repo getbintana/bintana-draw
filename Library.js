@@ -217,70 +217,7 @@ export class ShapeLibrary {
     insert(diagram, index, x, y, layer) {
         const item = this.items[index];
         if (!item) return [];
-        const offsetX = x - item.w / 2;
-        const offsetY = y - item.h / 2;
-        const names = new Map();
-        const groups = new Map();
-        const ids = [];
-
-        for (const raw of item.shapes) {
-            let group = "";
-            if (raw.group) {
-                if (!groups.has(raw.group)) groups.set(raw.group, diagram.newGroup());
-                group = groups.get(raw.group);
-            }
-            const shape = diagram.addShape(
-                raw.kind, raw.x + offsetX, raw.y + offsetY, raw.w, raw.h, {
-                    text: raw.text, fill: raw.fill, stroke: raw.stroke,
-                    strokeWidth: raw.strokeWidth, dash: raw.dash,
-                    textColor: raw.textColor, fontSize: raw.fontSize,
-                    radius: raw.radius, textBold: raw.textBold,
-                    textItalic: raw.textItalic, textAlign: raw.textAlign,
-                    textVAlign: raw.textVAlign, rotation: raw.rotation,
-                    image: raw.image, vector: raw.vector,
-                    group: group, layer: layer,
-                });
-            names.set(raw.id, shape.id);
-            ids.push(shape.id);
-        }
-
-        for (const raw of item.edges) {
-            const from = raw.from ? names.get(raw.from) : "";
-            const to = raw.to ? names.get(raw.to) : "";
-            if (raw.from && !from) continue;
-            if (raw.to && !to) continue;
-
-            const waypoints = (raw.waypoints || []).map((p) => ({
-                x: p.x + offsetX, y: p.y + offsetY,
-            }));
-            const options = {
-                text: raw.text, stroke: raw.stroke,
-                strokeWidth: raw.strokeWidth, dash: raw.dash,
-                dashed: raw.dashed, route: raw.route,
-                waypoints: waypoints, fromSide: raw.fromSide,
-                toSide: raw.toSide, fromPort: raw.fromPort,
-                toPort: raw.toPort, arrowStart: raw.arrowStart,
-                arrowEnd: raw.arrowEnd, textColor: raw.textColor,
-                fontSize: raw.fontSize, textBold: raw.textBold,
-                textItalic: raw.textItalic, layer: layer,
-            };
-
-            let edge;
-            if (!from && !to) {
-                edge = diagram.addLine((raw.x1 || 0) + offsetX,
-                                       (raw.y1 || 0) + offsetY,
-                                       (raw.x2 || 0) + offsetX,
-                                       (raw.y2 || 0) + offsetY, options);
-            } else {
-                options.x1 = from ? undefined : (raw.x1 || 0) + offsetX;
-                options.y1 = from ? undefined : (raw.y1 || 0) + offsetY;
-                options.x2 = to ? undefined : (raw.x2 || 0) + offsetX;
-                options.y2 = to ? undefined : (raw.y2 || 0) + offsetY;
-                edge = diagram.addEdge(from, to, options);
-            }
-            if (edge) ids.push(edge.id);
-        }
-        return ids;
+        return diagram.insert(item, x - item.w / 2, y - item.h / 2, layer);
     }
 }
 
