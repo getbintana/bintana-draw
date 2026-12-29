@@ -125,10 +125,6 @@ msgstr "Atajos de teclado"
 msgid "About Bintana Draw"
 msgstr "Acerca de Bintana Draw"
 
-# --- the palette -------------------------------------------------------------
-msgid "Shapes"
-msgstr "Formas"
-
 msgid "Select"
 msgstr "Seleccionar"
 
@@ -610,9 +606,6 @@ msgstr "Compuerta NAND"
 msgid "NOR gate"
 msgstr "Compuerta NOR"
 
-msgid "More shapes"
-msgstr "Más formas"
-
 msgid "Triangle"
 msgstr "Triángulo"
 
@@ -1010,3 +1003,75 @@ msgstr "Recuperado. Guardalo para conservarlo."
 
 msgid "No recovery copy can be written: {0}"
 msgstr "No se puede escribir la copia de recuperación: {0}"
+
+msgid "Basic"
+msgstr "Básicas"
+
+msgid "Logic"
+msgstr "Lógica"
+
+msgid "Find a shape…"
+msgstr "Buscar una forma…"
+
+msgid "Find a shape"
+msgstr "Buscar una forma"
+
+msgid "No shape matches."
+msgstr "Ninguna forma coincide."
+
+msgid "process step box square"
+msgstr "proceso paso caja cuadrado"
+
+msgid "process step box"
+msgstr "proceso paso caja"
+
+msgid "circle oval"
+msgstr "círculo óvalo"
+
+msgid "preparation"
+msgstr "preparación"
+
+msgid "label title"
+msgstr "etiqueta título"
+
+msgid "comment annotation"
+msgstr "comentario anotación"
+
+msgid "start end"
+msgstr "inicio fin comienzo final"
+
+msgid "condition question if diamond"
+msgstr "condición pregunta si rombo"
+
+msgid "input output parallelogram"
+msgstr "entrada salida paralelogramo"
+
+msgid "paper report"
+msgstr "papel informe"
+
+msgid "subroutine function"
+msgstr "subrutina función"
+
+msgid "cylinder disk"
+msgstr "cilindro disco"
+
+msgid "memory"
+msgstr "memoria"
+
+msgid "keyboard"
+msgstr "teclado"
+
+msgid "trapezoid"
+msgstr "trapecio"
+
+msgid "wait"
+msgstr "espera"
+
+msgid "repeat cycle"
+msgstr "repetir ciclo bucle"
+
+msgid "connector circle"
+msgstr "conector círculo"
+
+msgid "connector"
+msgstr "conector"

@@ -44,7 +44,10 @@ BINTANA=/path/to/build/bintana tests/run.sh
   `MainForm.press*` chooses the gesture; a new one is an entry here.
 - `Arrange.js` — guides, align, distribute, order, and `movingPieces`, which
   says what a move takes along. Arithmetic over a `Diagram`, no widget.
-- `ShapeCatalog.js` — default sizes and the "More shapes" names.
+- `ShapeCatalog.js` — default sizes, and the palette's categories, names and
+  other words to find a shape by.
+- `ShapePalette.js` — the shape buttons, made from that catalogue, their filter
+  and the drag to the canvas.
 - `QuickConnect.js` — the arrows around the pointed shape: where they are, which
   is under a point, where the next shape goes. The drag is `quick` in
   `Gestures.js`.
@@ -157,9 +160,11 @@ BINTANA=/path/to/build/bintana tests/run.sh
   add the name to `SHAPE_KINDS` in `Diagram.js`, a case in `Render.js`
   (`shapePath`, plus any inner lines in `drawShape`, or a branch in
   `drawShape` for a picture or a vector), a default size in
-  `ShapeCatalog.js`, and either a toggle button or an entry in its
-  `moreShapes` list. The long tail lives in that combo so the palette stays
-  one screen tall.
+  `ShapeCatalog.js` with a line in its `shapeCatalog`, and an icon
+  `icons/bd-<kind>-symbolic.svg`. The palette builds its buttons from that; the
+  self-check asks that every kind be there with its icon.
+- **The palette's filter rebuilds its buttons**, since a `Grid` keeps the hole of
+  a hidden child. Never call it from a shape button's own click.
 - **An edge route is one of three things.** With no waypoints and
   `route === "orthogonal"` it is the automatic right-angled path; otherwise the
   control points are the anchors plus the waypoints, `straight` joins them and

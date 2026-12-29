@@ -60,7 +60,7 @@ class TestForm extends Form {
         this.eq("starts untouched", fm.undo.Modified, false);
 
         /* A rectangle: press, drag, release -- the same three events GTK sends. */
-        fm.chooseTool("rect", fm.BtnToolRect);
+        fm.chooseTool("rect");
         this.eq("the rectangle tool is active", fm.tool, "rect");
         fm.Canvas_MouseDown(200, 200, 1, false, false);
         fm.Canvas_MouseMove(340, 280, 1, false, false);
@@ -90,7 +90,7 @@ class TestForm extends Form {
         rect = fm.doc.shapeById(rect.id);
 
         /* An ellipse with a click: the default size, not a 2-pixel drag. */
-        fm.chooseTool("ellipse", fm.BtnToolEllipse);
+        fm.chooseTool("ellipse");
         fm.Canvas_MouseDown(700, 400, 1, false, false);
         fm.Canvas_MouseUp(700, 400, 1, false, false);
         this.eq("the click made the second shape", fm.doc.shapes.length, 2);
@@ -100,7 +100,7 @@ class TestForm extends Form {
 
         /* A connector, dragged from the middle of one to the middle of the
          * other -- exactly what the connector tool does. */
-        fm.chooseTool("connect", fm.BtnToolConnect);
+        fm.chooseTool("connect");
         const a = this.center(fm, rect);
         const b = this.center(fm, ellipse);
         fm.Canvas_MouseDown(a.x, a.y, 1, false, false);
@@ -226,6 +226,7 @@ class TestForm extends Form {
         this.properties(fm);
         this.quick(fm);
         this.recovering(fm);
+        this.shapes(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -484,7 +485,7 @@ class TestForm extends Form {
         this.eq("layers: the new one is active", fm.activeLayer,
                 fm.doc.layers[1].id);
 
-        fm.chooseTool("ellipse", fm.BtnToolEllipse);
+        fm.chooseTool("ellipse");
         fm.Canvas_MouseDown(300, 200, 1, false, false);
         fm.Canvas_MouseUp(300, 200, 1, false, false);
         this.eq("layers: a new shape goes to the active layer",
@@ -510,7 +511,7 @@ class TestForm extends Form {
         /* Locking an active layer refuses the next drawing gesture. */
         fm.toggleLayer(fm.activeLayer, "locked");
         const count = fm.doc.shapes.length;
-        fm.chooseTool("rect", fm.BtnToolRect);
+        fm.chooseTool("rect");
         fm.Canvas_MouseDown(420, 260, 1, false, false);
         fm.Canvas_MouseUp(420, 260, 1, false, false);
         this.eq("layers: a locked layer refuses new shapes",
@@ -883,7 +884,7 @@ class TestForm extends Form {
         fm.panY = 0;
         fm.zoom = 1;
 
-        fm.chooseTool("line", fm.BtnToolLine);
+        fm.chooseTool("line");
         fm.Canvas_MouseDown(100, 100, 1, false, false);
         fm.Canvas_MouseMove(300, 120, 1, false, false);
         fm.Canvas_MouseUp(300, 120, 1, false, false);
@@ -894,7 +895,7 @@ class TestForm extends Form {
         this.eq("lines: the line tool leaves no arrow", line.arrowEnd, false);
         this.eq("lines: the tool went back to select", fm.tool, "select");
 
-        fm.chooseTool("arrow", fm.BtnToolArrow);
+        fm.chooseTool("arrow");
         fm.Canvas_MouseDown(100, 200, 1, false, false);
         fm.Canvas_MouseMove(300, 220, 1, false, false);
         fm.Canvas_MouseUp(300, 220, 1, false, false);
@@ -1125,17 +1126,16 @@ class TestForm extends Form {
         this.check("shapes: the sheet was drawn", File.Exists(png));
         File.Delete(png);
 
-        /* The combo selects one and the canvas creates it. */
-        fm.CmbMoreShapes.Key = "triangle";
-        fm.CmbMoreShapes_Select();
-        this.eq("shapes: the combo chose a triangle", fm.tool, "triangle");
+        /* The palette chooses one and the canvas creates it. */
+        fm.palette.buttons.triangle.Click();
+        this.eq("shapes: the palette chose a triangle", fm.tool, "triangle");
         fm.Canvas_MouseDown(100, 100, 1, false, false);
         fm.Canvas_MouseUp(100, 100, 1, false, false);
         const last = fm.doc.shapes[fm.doc.shapes.length - 1];
         this.eq("shapes: the canvas made a triangle", last.kind, "triangle");
         this.eq("shapes: the tool went back to select", fm.tool, "select");
-        this.eq("shapes: the combo went back to its title",
-                fm.CmbMoreShapes.Index, 0);
+        this.eq("shapes: its button came up",
+                fm.palette.buttons.triangle.Active, false);
 
         const round = Diagram.fromJSON(JSON.parse(JSON.stringify(fm.doc.toJSON())));
         this.eq("shapes: the file keeps a triangle",
@@ -1600,7 +1600,7 @@ class TestForm extends Form {
                    !fm.BtnToolLine.Active && fm.BtnToolSelect.Active);
         this.check("use: a page of lines alone has bounds", !!fm.doc.bounds());
 
-        fm.BtnToolRect_Click();
+        fm.palette.buttons.rect.Click();
         fm.Form_KeyPress("Escape", false, false);
         this.eq("use: Escape puts the tool down", fm.tool, "select");
 
@@ -1777,6 +1777,53 @@ class TestForm extends Form {
                 guideTargets(fm.doc, new Set([a.id])).vertical.length, 0);
     }
 
+    shapes(fm) {
+        this.blank(fm);
+        fm.lastToolClick = { tool: "", at: 0 };
+        const kinds = fm.palette.kinds;
+        this.eq("palette: every kind but pictures is in it",
+                SHAPE_KINDS.filter((kind) => kinds.indexOf(kind) < 0).join(),
+                "image,vector");
+        this.eq("palette: once each", new Set(kinds).size, kinds.length);
+        this.eq("palette: and each has an icon",
+                kinds.filter((kind) => !File.Exists(Path.Join(
+                    Application.Directory, "../../icons",
+                    "bd-" + kind + "-symbolic.svg"))).join(), "");
+
+        fm.TxtShapeFilter.Text = Locale.Text("Decision").toUpperCase();
+        this.eq("palette: the filter reads the name",
+                fm.palette.kinds.join(), "diamond");
+        fm.TxtShapeFilter.Text = Locale.Text("subroutine function").split(" ")[0];
+        this.eq("palette: and the other names",
+                fm.palette.kinds.join(), "predefined");
+        fm.TxtShapeFilter_Activate();
+        this.eq("palette: Enter takes the first", fm.tool, "predefined");
+        this.check("palette: its button is down",
+                   fm.palette.buttons.predefined.Active);
+        fm.TxtShapeFilter.Text = "zzzz";
+        this.eq("palette: nothing found", fm.palette.kinds.length, 0);
+        fm.TxtShapeFilter_Activate();
+        fm.TxtShapeFilter_KeyPress("Escape");
+        this.check("palette: Escape brings them back, the tool still down",
+                   fm.palette.kinds.length === SHAPE_KINDS.length - 2 &&
+                   fm.palette.buttons.predefined.Active);
+
+        fm.palette.buttons.hexagon.Click();
+        fm.palette.buttons.hexagon.Click();
+        this.check("palette: any shape can be kept in hand",
+                   fm.toolHeld && fm.tool === "hexagon");
+
+        this.eq("palette: a dragged tab is not a shape",
+                fm.Canvas_DragOver("page:1"), false);
+        fm.Canvas_Drop("shape:diamond", 305, 200);
+        const made = fm.doc.shapes[0];
+        this.check("palette: a drop makes one around the pointer",
+                   made.kind === "diamond" && made.x === 230 && made.y === 150);
+        this.eq("palette: and it is one step", fm.sel[0], made.id);
+        fm.ActUndo_Execute();
+        this.eq("palette: that is undone", fm.doc.shapes.length, 0);
+    }
+
     recovering(fm) {
         const folder = Path.Join(Application.DataDirectory, "recovery-test");
         if (File.IsDir(folder)) Directory.DeleteTree(folder);
@@ -1794,7 +1841,7 @@ class TestForm extends Form {
         fm.keepCopy(now);
         this.eq("recover: nothing unsaved, no copy",
                 other.abandoned(later).length, 0);
-        fm.BtnToolEllipse_Click();
+        fm.palette.buttons.ellipse.Click();
         this.drag(fm, 200, 200, 300, 260);
         fm.keepCopy(now);
 
@@ -1948,7 +1995,7 @@ class TestForm extends Form {
         this.check("hold: one click is one shape", !fm.toolHeld);
         fm.toolButtonClicked("rect");
         this.check("hold: two keep the tool",
-                   fm.toolHeld && fm.tool === "rect" && fm.BtnToolRect.Active);
+                   fm.toolHeld && fm.tool === "rect" && fm.palette.buttons.rect.Active);
         this.drag(fm, 50, 50, 150, 110);
         this.drag(fm, 50, 200, 150, 260);
         this.eq("hold: it draws again", fm.doc.shapes.length, 2);
@@ -2049,12 +2096,9 @@ class TestForm extends Form {
                      "FileDrop"],
             Stage: ["Allocated"],
             TxtEdit: ["KeyPreview", "GotFocus", "LostFocus"],
-            BtnToolSelect: ["Click"], BtnToolRect: ["Click"],
-            BtnToolRound: ["Click"], BtnToolEllipse: ["Click"],
-            BtnToolDiamond: ["Click"], BtnToolTerminator: ["Click"],
-            BtnToolData: ["Click"], BtnToolCylinder: ["Click"],
-            BtnToolNote: ["Click"],
-            BtnToolText: ["Click"], BtnToolConnect: ["Click"],
+            BtnToolSelect: ["Click"], BtnToolConnect: ["Click"],
+            TxtShapeFilter: ["Change", "Activate", "KeyPress",
+                             "GotFocus", "LostFocus"],
             BtnFill: ["Change"], BtnLine: ["Change"],
             SpnStrokeWidth: ["Change", "GotFocus", "LostFocus"], CmbDash: ["Select"],
             SpnFont: ["Change", "GotFocus", "LostFocus"], BtnBold: ["Click"], BtnItalic: ["Click"],
@@ -2079,7 +2123,6 @@ class TestForm extends Form {
             BtnLibraryAdd: ["Click"], BtnLibraryInsert: ["Click"],
             BtnLibraryDelete: ["Click"], BtnLibraryImport: ["Click"],
             BtnLibraryExport: ["Click"],
-            CmbMoreShapes: ["Select"],
             ActPageAdd: ["Execute"], ActPageRename: ["Execute"],
             ActPagePrev: ["Execute"], ActPageNext: ["Execute"],
             ActPageLeft: ["Execute"], ActPageRight: ["Execute"],

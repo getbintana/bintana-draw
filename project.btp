@@ -6,6 +6,7 @@
     "Diagram.js",
     "Arrange.js",
     "ShapeCatalog.js",
+    "ShapePalette.js",
     "Gestures.js",
     "SidePanels.js",
     "QuickConnect.js",

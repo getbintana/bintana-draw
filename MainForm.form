@@ -643,19 +643,10 @@
             "Arrangement": "Vertical",
             "Spacing": 6,
             "Padding": "10",
-            "Width": 184,
+            "Width": 188,
             "Style": "draw-sidebar"
           },
           "children": [
-            {
-              "type": "Label",
-              "name": "LblShapes",
-              "properties": {
-                "Text": "Shapes",
-                "Style": "section-title",
-                "Height": 24
-              }
-            },
             {
               "type": "Grid",
               "name": "ToolGrid",
@@ -664,7 +655,7 @@
                 "RowSpacing": 4,
                 "ColumnSpacing": 4,
                 "Homogeneous": true,
-                "HAlign": "Fill"
+                "HAlign": "Start"
               },
               "children": [
                 {
@@ -675,96 +666,6 @@
                     "Height": 36,
                     "Tooltip": "Select",
                     "Icon": "bd-select-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolRect",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Rectangle",
-                    "Icon": "bd-rect-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolRound",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Rounded rectangle",
-                    "Icon": "bd-round-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolEllipse",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Ellipse",
-                    "Icon": "bd-ellipse-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolDiamond",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Decision",
-                    "Icon": "bd-diamond-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolTerminator",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Terminator",
-                    "Icon": "bd-terminator-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolData",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Data",
-                    "Icon": "bd-data-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolCylinder",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Database",
-                    "Icon": "bd-cylinder-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolNote",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Note",
-                    "Icon": "bd-note-symbolic",
-                    "Width": 38
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnToolText",
-                  "properties": {
-                    "Height": 36,
-                    "Tooltip": "Text",
-                    "Icon": "bd-text-symbolic",
                     "Width": 38
                   }
                 },
@@ -801,14 +702,37 @@
               ]
             },
             {
-              "type": "ComboBox",
-              "name": "CmbMoreShapes",
+              "type": "TextBox",
+              "name": "TxtShapeFilter",
               "properties": {
                 "HAlign": "Fill",
                 "Height": 32,
-                "AllowEmpty": true,
-                "AccessibleName": "More shapes"
+                "Placeholder": "Find a shape…",
+                "AccessibleName": "Find a shape"
               }
+            },
+            {
+              "type": "Scroller",
+              "name": "ShapeScroll",
+              "properties": {
+                "HAlign": "Fill",
+                "VAlign": "Fill",
+                "Expand": true,
+                "MinHeight": 120,
+                "Arrangement": "Vertical",
+                "Scrollbars": "Vertical"
+              },
+              "children": [
+                {
+                  "type": "Panel",
+                  "name": "ShapeList",
+                  "properties": {
+                    "Arrangement": "Vertical",
+                    "Spacing": 4,
+                    "HExpand": true
+                  }
+                }
+              ]
             }
           ]
         },
@@ -950,7 +874,8 @@
                       }
                     ]
                   }
-                ]
+                ],
+                "AcceptDrop": true
               }
             },
             {

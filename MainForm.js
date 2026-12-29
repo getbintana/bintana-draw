@@ -97,6 +97,7 @@ export class MainForm extends Form {
     guides = null;
 
     undo   = null;
+    palette = null;
     strip  = null;
     layers = null;
     clipboard = null;
@@ -187,12 +188,9 @@ export class MainForm extends Form {
         CmbArrows.Add(Locale.Text("At the start"), "start");
         CmbArrows.Add(Locale.Text("At both ends"), "both");
 
-        this.syncingTools = true;
-        CmbMoreShapes.Add(Locale.Text("More shapes"), "");
-        for (const item of moreShapes())
-            CmbMoreShapes.Add(item.name, item.kind);
-        CmbMoreShapes.Index = 0;
-        this.syncingTools = false;
+        this.palette = new ShapePalette(ShapeList, {
+            pick: (kind) => this.toolButtonClicked(kind),
+        });
 
         SpnStrokeWidth.Value = this.defaultStrokeWidth;
         CmbDash.Index = 0;
@@ -348,16 +346,6 @@ export class MainForm extends Form {
 
     /* ---------------------------------------------------------------- tools */
 
-    toolButtons() {
-        return {
-            select: BtnToolSelect, rect: BtnToolRect, round: BtnToolRound,
-            ellipse: BtnToolEllipse, diamond: BtnToolDiamond,
-            terminator: BtnToolTerminator, data: BtnToolData,
-            cylinder: BtnToolCylinder, note: BtnToolNote, text: BtnToolText,
-            connect: BtnToolConnect, line: BtnToolLine, arrow: BtnToolArrow,
-        };
-    }
-
     chooseTool(tool, held) {
         if (this.editing) this.commitEdit();
         this.tool = tool;
@@ -366,15 +354,11 @@ export class MainForm extends Form {
         /* Assigning Active raises Click on a ToggleButton, which is wired back
          * to this same choice; the guard is what stops that being a loop. */
         this.syncingTools = true;
-        const buttons = this.toolButtons();
-        for (const name in buttons) {
-            buttons[name].Active = name === tool;
-            buttons[name].Style = name === tool && this.toolHeld
-                ? "tool-held" : "";
-        }
-        /* A tool with no button came from the list, which says which. */
-        if (buttons[tool]) CmbMoreShapes.Index = 0;
-        else CmbMoreShapes.Key = tool;
+        const tools = { select: BtnToolSelect, connect: BtnToolConnect,
+                        line: BtnToolLine, arrow: BtnToolArrow };
+        for (const name in tools)
+            showTool(tools[name], name === tool, this.toolHeld);
+        this.palette.show(tool, this.toolHeld);
         this.syncingTools = false;
         this.clearNotice();
         this.updateCursor();
@@ -400,15 +384,6 @@ export class MainForm extends Form {
     }
 
     BtnToolSelect_Click()     { this.toolButtonClicked("select"); }
-    BtnToolRect_Click()       { this.toolButtonClicked("rect"); }
-    BtnToolRound_Click()      { this.toolButtonClicked("round"); }
-    BtnToolEllipse_Click()    { this.toolButtonClicked("ellipse"); }
-    BtnToolDiamond_Click()    { this.toolButtonClicked("diamond"); }
-    BtnToolTerminator_Click() { this.toolButtonClicked("terminator"); }
-    BtnToolData_Click()       { this.toolButtonClicked("data"); }
-    BtnToolCylinder_Click()   { this.toolButtonClicked("cylinder"); }
-    BtnToolNote_Click()       { this.toolButtonClicked("note"); }
-    BtnToolText_Click()       { this.toolButtonClicked("text"); }
     BtnToolConnect_Click()    { this.toolButtonClicked("connect"); }
     BtnToolLine_Click()       { this.toolButtonClicked("line"); }
     BtnToolArrow_Click()      { this.toolButtonClicked("arrow"); }
@@ -422,12 +397,51 @@ export class MainForm extends Form {
         }, (path) => this.insertImage(path));
     }
 
-    CmbMoreShapes_Select() {
-        if (this.syncingTools) return;
-        const kind = CmbMoreShapes.Key;
-        if (!kind) return;
-        this.chooseTool(kind);
+    filterShapes() {
+        this.syncingTools = true;
+        this.palette.filter(TxtShapeFilter.Text.trim());
+        this.syncingTools = false;
+    }
+
+    TxtShapeFilter_Change() { this.filterShapes(); }
+
+    /* Enter takes the first one found. */
+    TxtShapeFilter_Activate() {
+        if (!this.palette.kinds.length) return;
+        this.chooseTool(this.palette.kinds[0]);
         Canvas.SetFocus();
+    }
+
+    TxtShapeFilter_KeyPress(key) {
+        if (key !== "Escape") return false;
+        TxtShapeFilter.Text = "";
+        Canvas.SetFocus();
+        return true;
+    }
+
+    /* A shape dragged out of the palette lands where it is let go. */
+    Canvas_DragOver(data) { return draggedShape(data) !== ""; }
+
+    Canvas_Drop(data, x, y) {
+        const kind = draggedShape(data);
+        if (!kind || !this.canEditActiveLayer()) return;
+        this.chooseTool("select");
+        const at = this.toWorld(x, y), size = defaultShapeSize(kind);
+        this.createShape(kind, this.snap(at.x - size.w / 2),
+                         this.snap(at.y - size.h / 2), size.w, size.h);
+        Canvas.SetFocus();
+        if (kind === "text") this.beginEdit(this.doc.find(this.sel[0]));
+    }
+
+    createShape(kind, x, y, w, h) {
+        const before = this.snapshot();
+        const options = this.shapeOptions(kind);
+        options.layer = this.activeLayer;
+        const shape = this.doc.addShape(kind, x, y, w, h, options);
+        this.select([shape.id]);
+        this.pushUndo(Locale.Text("Create shape"), before);
+        this.refreshAll();
+        return shape;
     }
 
     toolHint(tool) {
@@ -1170,6 +1184,7 @@ export class MainForm extends Form {
 
     TxtEdit_GotFocus()          { this.setTyping(true); }
     TxtLibraryFilter_GotFocus() { this.setTyping(true); }
+    TxtShapeFilter_GotFocus()   { this.setTyping(true); }
     SpnStrokeWidth_GotFocus()   { this.setTyping(true); }
     SpnFont_GotFocus()          { this.setTyping(true); }
     SpnRotation_GotFocus()      { this.setTyping(true); }
@@ -1179,6 +1194,7 @@ export class MainForm extends Form {
     SpnH_GotFocus()             { this.setTyping(true); }
 
     TxtLibraryFilter_LostFocus() { this.setTyping(false); }
+    TxtShapeFilter_LostFocus()   { this.setTyping(false); }
     SpnStrokeWidth_LostFocus()   { this.setTyping(false); }
     SpnFont_LostFocus()          { this.setTyping(false); }
     SpnRotation_LostFocus()      { this.setTyping(false); }

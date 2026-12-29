@@ -26,12 +26,12 @@ The window is started with a blank canvas and the shape palette on the left.
 
 ## What it does
 
-- **Shapes** — rectangle, rounded rectangle, ellipse, decision diamond,
-  terminator, data parallelogram, database cylinder, note and free text as
-  icons in the palette, plus a **More shapes** list: triangle, hexagon, document, manual
-  input, predefined process, internal storage, delay, on-page and off-page
-  references, loop limit, manual operation and AND/OR/XOR/NAND/NOR logic
-  gates. Pick one and click for the default size or drag to size it.
+- **Shapes** — 25 of them in the palette: basic ones, the flowchart's (decision,
+  terminator, document, database, predefined process, delay, page
+  references…) and AND/OR/XOR/NAND/NOR gates. Pick one and click for the
+  default size or drag to size it, or drag it from the palette to its place.
+  The box above finds one by its name or by what it is for: "condition" finds
+  the decision, and Enter takes the first.
 - **Images** — **Image…** in the toolbar embeds a PNG, JPEG, WebP, TIFF, BMP
   or SVG (where the runtime can read it) into the diagram as a shape: it moves,
   resizes, rotates and saves with the file, and dropping an image on the window
@@ -204,7 +204,8 @@ Library.js       saved stamps, their insertion and every library importer
 DrawioImport.js  a draw.io diagram, compressed or not, mapped onto a page
 Arrange.js       guides, align, distribute, order -- arithmetic, no widgets
 Gestures.js      what each kind of drag does, and the preview it paints
-ShapeCatalog.js  default sizes and the names of the shapes
+ShapeCatalog.js  default sizes, categories and names of the shapes
+ShapePalette.js  their buttons, the filter and the drag to the canvas
 QuickConnect.js  the arrows around a shape, and where the next one goes
 Typing.js        the character a key name writes, accents included
 Recovery.js      the copy of unsaved work, and whose it is

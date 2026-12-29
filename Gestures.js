@@ -130,16 +130,9 @@ function finishCreate(form, d, at) {
         h = Math.max(MIN_SIZE, form.snap(r.h));
     }
 
-    const before = form.snapshot();
-    const options = form.shapeOptions(d.tool);
-    options.layer = form.activeLayer;
-    const shape = form.doc.addShape(d.tool, x, y, w, h, options);
-    form.select([shape.id]);
-    form.pushUndo(Locale.Text("Create shape"), before);
+    const shape = form.createShape(d.tool, x, y, w, h);
     form.toolDone();
-
     if (d.tool === "text") form.beginEdit(shape);
-    form.refreshAll();
 }
 
 /* ------------------------------------------------------------------- lines */
