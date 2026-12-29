@@ -177,9 +177,6 @@ msgstr "Color de relleno"
 msgid "Line color"
 msgstr "Color de línea"
 
-msgid "Pick a shape, then drag on the canvas."
-msgstr "Elegí una forma y arrastrá en el lienzo."
-
 msgid "Ready"
 msgstr "Listo"
 
@@ -258,26 +255,8 @@ msgstr "Capa {0}"
 msgid "Layers"
 msgstr "Capas"
 
-msgid "Add"
-msgstr "Agregar"
-
-msgid "Remove"
-msgstr "Quitar"
-
-msgid "Move up"
-msgstr "Subir"
-
-msgid "Move down"
-msgstr "Bajar"
-
 msgid "Visible"
 msgstr "Visible"
-
-msgid "Locked"
-msgstr "Bloqueada"
-
-msgid "Name"
-msgstr "Nombre"
 
 msgid "Layer name"
 msgstr "Nombre de la capa"
@@ -315,9 +294,6 @@ msgstr "La capa activa está oculta."
 msgid "The active layer is locked."
 msgstr "La capa activa está bloqueada."
 
-msgid "hidden"
-msgstr "oculta"
-
 msgid "locked"
 msgstr "bloqueada"
 
@@ -326,24 +302,8 @@ msgstr "bloqueada"
 msgid "Page {0}"
 msgstr "Página {0}"
 
-msgid "Page"
-msgstr "Página"
-
-msgid "Pages"
-msgstr "Páginas"
-
 msgid "Add page"
 msgstr "Agregar página"
-
-msgid "Remove page"
-msgstr "Quitar página"
-
-
-msgid "Move page up"
-msgstr "Subir la página"
-
-msgid "Move page down"
-msgstr "Bajar la página"
 
 msgid "Move page"
 msgstr "Mover página"
@@ -906,6 +866,7 @@ msgid ""
 "Middle drag, Space+drag  Pan\n"
 "Wheel  Scroll\n"
 "Ctrl+Wheel  Zoom\n"
+"Ctrl+PageUp / Ctrl+PageDown  Change page\n"
 "Double-click, F2, Enter  Edit text\n"
 "Escape  Back to selecting"
 msgstr ""
@@ -928,5 +889,99 @@ msgstr ""
 "Arrastrar con el botón central, Espacio+arrastrar  Desplazar\n"
 "Rueda  Desplazar\n"
 "Ctrl+Rueda  Zoom\n"
+"Ctrl+RePág / Ctrl+AvPág  Cambiar de página\n"
 "Doble clic, F2, Enter  Editar el texto\n"
 "Escape  Volver a seleccionar"
+
+msgid "Add Page"
+msgstr "Agregar página"
+
+msgid "At both ends"
+msgstr "En ambos extremos"
+
+msgid "At the end"
+msgstr "Al final"
+
+msgid "At the start"
+msgstr "Al principio"
+
+msgid "Canvas"
+msgstr "Lienzo"
+
+msgid "Delete Page"
+msgstr "Eliminar página"
+
+msgid "Height"
+msgstr "Alto"
+
+msgid "Hide the layer"
+msgstr "Ocultar la capa"
+
+msgid "Image"
+msgstr "Imagen"
+
+msgid "Lock the layer"
+msgstr "Bloquear la capa"
+
+msgid "Move Page Left"
+msgstr "Mover la página a la izquierda"
+
+msgid "Move Page Right"
+msgstr "Mover la página a la derecha"
+
+msgid "Move layer down"
+msgstr "Bajar la capa"
+
+msgid "Move layer up"
+msgstr "Subir la capa"
+
+msgid "New shapes"
+msgstr "Formas nuevas"
+
+msgid "None"
+msgstr "Ninguna"
+
+msgid "Position and size"
+msgstr "Posición y tamaño"
+
+msgid "Properties"
+msgstr "Propiedades"
+
+msgid "Remove layer"
+msgstr "Eliminar capa"
+
+msgid "Rename Page"
+msgstr "Cambiar el nombre de la página"
+
+msgid "Route"
+msgstr "Recorrido"
+
+msgid "Shape"
+msgstr "Forma"
+
+msgid "Show the layer"
+msgstr "Mostrar la capa"
+
+msgid "Unlock the layer"
+msgstr "Desbloquear la capa"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Width"
+msgstr "Ancho"
+
+msgid "X"
+msgstr "X"
+
+msgid "Y"
+msgstr "Y"
+
+msgid "_Page"
+msgstr "_Página"
+
+msgid "Previous Page"
+msgstr "Página anterior"
+
+msgid "Next Page"
+msgstr "Página siguiente"

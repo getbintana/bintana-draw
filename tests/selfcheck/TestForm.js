@@ -223,6 +223,7 @@ class TestForm extends Form {
         this.layers(fm);
         this.pages(fm);
         this.usability(fm);
+        this.properties(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -493,8 +494,7 @@ class TestForm extends Form {
                                      { layer: base.id });
 
         /* Hiding takes it out of the picture and out of the selection. */
-        fm.BtnLayerVisible.Active = false;
-        fm.BtnLayerVisible_Click();
+        fm.toggleLayer(fm.activeLayer, "visible");
         this.eq("layers: hiding is a state", fm.doc.layers[1].visible, false);
         this.eq("layers: hiding clears its selection", fm.sel.length, 0);
         this.check("layers: hidden shapes are not in the bounds",
@@ -502,25 +502,23 @@ class TestForm extends Form {
         this.check("layers: an edge to a hidden shape hides too",
                    !fm.doc.layerVisible(cross));
 
-        fm.BtnLayerVisible.Active = true;
-        fm.BtnLayerVisible_Click();
+        fm.toggleLayer(fm.activeLayer, "visible");
         this.eq("layers: showing it again", fm.doc.layers[1].visible, true);
 
         /* Locking an active layer refuses the next drawing gesture. */
-        fm.BtnLayerLocked.Active = true;
-        fm.BtnLayerLocked_Click();
+        fm.toggleLayer(fm.activeLayer, "locked");
         const count = fm.doc.shapes.length;
         fm.chooseTool("rect", fm.BtnToolRect);
         fm.Canvas_MouseDown(420, 260, 1, false, false);
         fm.Canvas_MouseUp(420, 260, 1, false, false);
         this.eq("layers: a locked layer refuses new shapes",
                 fm.doc.shapes.length, count);
-        fm.BtnLayerLocked.Active = false;
-        fm.BtnLayerLocked_Click();
+        fm.toggleLayer(fm.activeLayer, "locked");
 
         /* Rename, reorder, and send a selection to another layer. */
-        fm.TxtLayerName.Text = "Notes";
-        fm.renameActiveLayer();
+        fm.layers.edit(fm.activeLayer);
+        fm.layers.rows[0].name.field.Text = "Notes";
+        fm.layers.rows[0].name.finish(true);
         this.eq("layers: rename works", fm.doc.layers[1].name, "Notes");
 
         fm.moveActiveLayer(-1);
@@ -578,26 +576,34 @@ class TestForm extends Form {
     pages(fm) {
         fm.resetDocument();
         this.eq("pages: one to start", fm.book.pages.length, 1);
-        this.eq("pages: the combo has it", fm.CmbPage.Count, 1);
+        this.eq("pages: the combo has it", fm.strip.tabs.length, 1);
         this.eq("pages: the first is active", fm.activePage, 0);
 
         const first = fm.doc.addShape("rect", 0, 0, 100, 50, { text: "One" });
         fm.refreshAll();
 
-        fm.BtnPageAdd_Click();
+        fm.ActPageAdd_Execute();
         this.eq("pages: add makes a second", fm.book.pages.length, 2);
         this.eq("pages: the new page is active", fm.activePage, 1);
         this.eq("pages: the new page is blank", fm.doc.shapes.length, 0);
-        this.eq("pages: the combo follows", fm.CmbPage.Count, 2);
-        this.check("pages: remove is enabled", fm.BtnPageRemove.Enabled);
+        this.eq("pages: the combo follows", fm.strip.tabs.length, 2);
+        this.check("pages: remove is enabled", fm.ActPageRemove.Enabled);
 
         const second = fm.doc.addShape("rect", 20, 20, 80, 40, { text: "Two" });
         fm.doc.addLayer("Extra");
         fm.refreshAll();
         this.eq("pages: a page has its own layers", fm.doc.layers.length, 2);
 
-        fm.TxtPageName.Text = "Second";
-        fm.renameActivePage();
+        fm.ActPageRename_Execute();
+        const tab = fm.strip.tabs[1].name;
+        tab.field.Text = "Never mind";
+        tab.finish(false);
+        this.check("pages: Escape keeps the name",
+                   fm.book.pageName(1) !== "Never mind");
+        fm.strip.edit(1);
+        tab.field.Text = "Second";
+        tab.finish(true);
+        this.eq("pages: the tab says it", fm.strip.tabs[1].button.Text, "Second");
         this.eq("pages: rename works", fm.book.pageName(1), "Second");
         this.check("pages: the title names the page",
                    fm.Text.indexOf("Second") >= 0);
@@ -630,16 +636,16 @@ class TestForm extends Form {
         File.Delete(file);
 
         /* Moving a page is an undo step too. */
-        fm.BtnPageUp_Click();
+        fm.ActPageLeft_Execute();
         this.eq("pages: moving up changes the order",
                 fm.book.pageName(0), "Second");
         this.eq("pages: the moved page stays active", fm.activePage, 0);
         this.check("pages: up is disabled at the top",
-                   !fm.BtnPageUp.Enabled);
+                   !fm.ActPageLeft.Enabled);
         this.check("pages: down is enabled below the top",
-                   fm.BtnPageDown.Enabled);
+                   fm.ActPageRight.Enabled);
 
-        fm.BtnPageDown_Click();
+        fm.ActPageRight_Execute();
         this.eq("pages: moving down changes it back",
                 fm.book.pageName(1), "Second");
         this.eq("pages: and follows the page", fm.activePage, 1);
@@ -653,13 +659,13 @@ class TestForm extends Form {
 
         /* Adding, removing and renaming are one undo step each. */
         fm.switchPage(0);
-        fm.BtnPageAdd_Click();
+        fm.ActPageAdd_Execute();
         this.eq("pages: a third page", fm.book.pages.length, 3);
         fm.ActUndo_Execute();
         this.eq("pages: undo took it away", fm.book.pages.length, 2);
         fm.ActRedo_Execute();
         this.eq("pages: redo put it back", fm.book.pages.length, 3);
-        fm.BtnPageRemove_Click();
+        fm.ActPageRemove_Execute();
         this.eq("pages: remove leaves two", fm.book.pages.length, 2);
         fm.ActUndo_Execute();
         this.eq("pages: undo brings the page back", fm.book.pages.length, 3);
@@ -1769,6 +1775,82 @@ class TestForm extends Form {
                 guideTargets(fm.doc, new Set([a.id])).vertical.length, 0);
     }
 
+    properties(fm) {
+        this.blank(fm);
+        fm.select([]);
+        this.check("props: nothing selected is the next style",
+                   fm.SecLook.Visible && fm.SecView.Visible &&
+                   !fm.SecGeometry.Visible && !fm.GridArrows.Visible);
+        const a = fm.doc.addShape("diamond", 100, 40, 100, 60);
+        const b = fm.doc.addShape("rect", 400, 40, 100, 60);
+        const edge = fm.doc.addEdge(a.id, b.id, {});
+
+        fm.select([a.id]);
+        this.eq("props: it names the shape", fm.LblProps.Text,
+                Locale.Text("Decision"));
+        this.check("props: a shape has a place and no route",
+                   fm.GridGeometry.Visible && !fm.SecEdge.Visible);
+        this.eq("props: x is shown", fm.SpnX.Value, 100);
+        fm.SpnX.Value = 150;
+        this.eq("props: and sets it", fm.doc.shapeById(a.id).x, 150);
+        fm.SpnW.Value = 200;
+        this.eq("props: so does the width", fm.doc.shapeById(a.id).w, 200);
+        fm.ActUndo_Execute();
+        this.eq("props: one step each", fm.doc.shapeById(a.id).w, 100);
+        this.eq("props: undo shows the number again", fm.SpnW.Value, 100);
+
+        fm.Canvas_MouseDown(200, 70, 1, false, false);
+        fm.Canvas_MouseMove(200, 270, 0, false, false);
+        this.eq("props: the numbers follow a drag", fm.SpnY.Value, 240);
+        fm.Canvas_MouseUp(200, 270, 1, false, false);
+
+        fm.select([a.id, b.id]);
+        this.check("props: two shapes have no single place",
+                   !fm.GridGeometry.Visible && fm.SecGeometry.Visible);
+
+        fm.select([edge.id]);
+        this.check("props: a connector has a route and no fill",
+                   fm.SecEdge.Visible && fm.GridArrows.Visible &&
+                   !fm.GridFill.Visible && !fm.RowAlign.Visible);
+        this.eq("props: its arrows are shown", fm.CmbArrows.Key, "end");
+        fm.CmbArrows.Key = "both";
+        this.eq("props: and set", fm.doc.edgeById(edge.id).arrowStart, true);
+
+        fm.ChkGrid.Active = false;
+        this.check("props: the grid is one setting",
+                   !fm.grid && !fm.MnuGrid.Value);
+        fm.setGrid(true);
+
+        /* A tab dropped past the others goes last, and stays the one shown. */
+        fm.resetDocument();
+        fm.book.addPage("B");
+        fm.book.addPage("C");
+        fm.refreshAll();
+        const first = fm.book.pageName(0);
+        fm.movePage(0, 2);
+        this.eq("pages: a drag reorders", fm.book.pageName(2), first);
+        this.eq("pages: keeping the others", fm.book.pageName(0), "B");
+        this.eq("pages: and shows what it moved", fm.activePage, 2);
+        fm.ActPagePrev_Execute();
+        this.eq("pages: Ctrl+PageUp goes back one", fm.activePage, 1);
+        fm.strip.tabs[0].button.Click();
+        this.check("pages: one click only shows it",
+                   fm.activePage === 0 && !fm.strip.tabs[0].name.open);
+        fm.strip.tabs[0].button.Click();
+        this.check("pages: two clicks rename it", fm.strip.tabs[0].name.open);
+        fm.strip.tabs[0].name.finish(false);
+
+        /* The eye is its row's, not the active layer's. */
+        fm.resetDocument();
+        const under = fm.doc.layers[0].id;
+        fm.BtnLayerAdd_Click();
+        fm.layers.rows[1].visible.Click();
+        this.eq("layers: the eye hides its own row",
+                fm.doc.layerById(under).visible, false);
+        this.check("layers: and does not make it active",
+                   fm.activeLayer !== under);
+    }
+
     wiring() {
         /* A handler whose control name is misspelled is silently dead: the
          * runtime looks it up by name and finds nothing. This is the list the
@@ -1796,9 +1878,12 @@ class TestForm extends Form {
             LstLayers: ["Select", "Activate"],
             BtnLayerAdd: ["Click"], BtnLayerRemove: ["Click"],
             BtnLayerUp: ["Click"], BtnLayerDown: ["Click"],
-            BtnLayerVisible: ["Click"], BtnLayerLocked: ["Click"],
             BtnLayerAssign: ["Click"],
-            TxtLayerName: ["Activate", "GotFocus", "LostFocus"],
+            CmbArrows: ["Select"], ChkGrid: ["Click"],
+            SpnX: ["Change", "GotFocus", "LostFocus"],
+            SpnY: ["Change", "GotFocus", "LostFocus"],
+            SpnW: ["Change", "GotFocus", "LostFocus"],
+            SpnH: ["Change", "GotFocus", "LostFocus"],
             TrvLibrary: ["Select", "Activate"],
             TxtLibraryFilter: ["Change", "GotFocus", "LostFocus"],
             LibraryPreview: ["Draw"],
@@ -1808,10 +1893,10 @@ class TestForm extends Form {
             BtnLibraryDelete: ["Click"], BtnLibraryImport: ["Click"],
             BtnLibraryExport: ["Click"],
             CmbMoreShapes: ["Select"],
-            CmbPage: ["Select"], BtnPageAdd: ["Click"],
-            BtnPageRemove: ["Click"], BtnPageUp: ["Click"],
-            BtnPageDown: ["Click"],
-            TxtPageName: ["Activate", "GotFocus", "LostFocus"],
+            ActPageAdd: ["Execute"], ActPageRename: ["Execute"],
+            ActPagePrev: ["Execute"], ActPageNext: ["Execute"],
+            ActPageLeft: ["Execute"], ActPageRight: ["Execute"],
+            ActPageRemove: ["Execute"],
             ActNew: ["Execute"], ActOpen: ["Execute"], ActSave: ["Execute"],
             ActSaveAs: ["Execute"], ActExportPng: ["Execute"],
             ActExportPdf: ["Execute"], ActQuit: ["Execute"],

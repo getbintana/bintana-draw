@@ -59,11 +59,12 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Text** — double-click a shape or a connector and the editor opens over it.
   Enter or clicking away keeps the text, Shift+Enter starts a new line, and
   Escape puts it back.
-- **Pages** — the bar under the canvas switches, adds, removes, reorders and
-  names pages. Every page has its own layers and shapes; the whole book is
+- **Pages** — tabs under the canvas. Double-click one to rename it, drag it to
+  reorder, right-click for the rest; Ctrl+PageUp and Ctrl+PageDown go from one
+  to the next. Every page has its own layers and shapes; the whole book is
   saved, and the current page is what the canvas edits and the export writes.
-- **Layers** — the panel on the right adds, removes and reorders layers, and
-  names, hides or locks the active one. New shapes and connectors go to the
+- **Layers** — a list with the top one first. Each row has an eye that hides the
+  layer and a lock; double-click the name to change it. New shapes and connectors go to the
   active layer; a hidden layer is not drawn, hit-tested or exported, and a
   locked one is visible but cannot be selected. A selection can be sent to the
   active layer in one click.
@@ -71,10 +72,10 @@ The window is started with a blank canvas and the shape palette on the left.
   shapes it touches and the lines it holds whole. Drag a selected
   shape to move the selection; drag a handle to resize the one shape selected.
   Shift constrains a move to one axis.
-- **Style** — fill and line colour apply to the selection, and set the default
-  for the next shape when nothing is selected. The format bar adds line width,
-  solid/dashed/dotted lines, font size, bold and italic, text alignment and
-  text colour.
+- **Properties** — the panel on the right shows what the selection has: place,
+  size and rotation of a shape, route and arrowheads of a connector, and the
+  fill, line and text of either. With nothing selected it is the style the next
+  shape gets.
 - **Order** — `Edit > Order` and the canvas context menu bring the selection to
   the front or the back, or move it one step forward or backward inside its
   layer.
@@ -194,7 +195,8 @@ Library.js       saved stamps, their insertion and every library importer
 DrawioImport.js  a draw.io diagram, compressed or not, mapped onto a page
 Arrange.js       guides, align, distribute, order -- arithmetic, no widgets
 Gestures.js      what each kind of drag does, and the preview it paints
-ShapeCatalog.js  default sizes and the names in "More shapes"
+ShapeCatalog.js  default sizes and the names of the shapes
+SidePanels.js    the page tabs and the layer rows, edited in place
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar
 MainForm.js      the hand: tool, selection, file, undo

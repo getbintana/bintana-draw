@@ -83,6 +83,8 @@ export class MainForm extends Form {
     guides = null;
 
     undo   = null;
+    strip  = null;
+    layers = null;
     clipboard = null;
     pasteCount = 0;
 
@@ -109,7 +111,6 @@ export class MainForm extends Form {
     syncingGrid   = false;
     syncingTools  = false;
     syncingLayers = false;
-    syncingPages  = false;
     syncingFormat = false;
     syncingLibrary = false;
     exporting     = false;
@@ -155,6 +156,11 @@ export class MainForm extends Form {
         CmbRoute.Add(Locale.Text("Straight"), "straight");
         CmbRoute.Add(Locale.Text("Curved"), "curved");
 
+        CmbArrows.Add(Locale.Text("None"), "none");
+        CmbArrows.Add(Locale.Text("At the end"), "end");
+        CmbArrows.Add(Locale.Text("At the start"), "start");
+        CmbArrows.Add(Locale.Text("At both ends"), "both");
+
         this.syncingTools = true;
         CmbMoreShapes.Add(Locale.Text("More shapes"), "");
         for (const item of moreShapes())
@@ -176,9 +182,20 @@ export class MainForm extends Form {
         BtnTextColor.Value = colorButtonValue(this.defaultTextColor);
         this.syncingFormat = false;
 
-        this.syncingGrid = true;
-        this.MnuGrid.Value = true;
-        this.syncingGrid = false;
+        this.setGrid(true);
+
+        const typing = (on) => this.setTyping(on);
+        this.strip = new PageStrip(PageTabs, {
+            choose: (index) => this.switchPage(index),
+            rename: (index, name) => this.renamePage(index, name),
+            move:   (from, to) => this.movePage(from, to),
+            typing: typing,
+        });
+        this.layers = new LayerList(LstLayers, {
+            rename: (id, name) => this.renameLayer(id, name),
+            toggle: (id, key) => this.toggleLayer(id, key),
+            typing: typing,
+        });
 
         this.ActPaste.Enabled = false;
         this.library = new ShapeLibrary();
@@ -431,24 +448,9 @@ export class MainForm extends Form {
             this.sel.filter((id) => this.doc.canSelect(id)));
     }
 
-    layerLabel(layer) {
-        let label = layer.name + " (" + this.doc.layerShapeCount(layer.id) + ")";
-        if (!layer.visible) label += " · " + Locale.Text("hidden");
-        if (layer.locked) label += " · " + Locale.Text("locked");
-        return label;
-    }
-
     refreshLayerControls() {
-        if (!BtnLayerVisible) return;
         this.ensureActiveLayer();
         const layer = this.activeLayerObject();
-
-        this.syncingLayers = true;
-        TxtLayerName.Text = layer ? layer.name : "";
-        BtnLayerVisible.Active = layer ? layer.visible : false;
-        BtnLayerLocked.Active = layer ? layer.locked : false;
-        this.syncingLayers = false;
-
         const index = layer ? this.doc.layers.indexOf(layer) : -1;
         BtnLayerRemove.Enabled = this.doc.layers.length > 1 && !!layer;
         BtnLayerUp.Enabled = index >= 0 && index < this.doc.layers.length - 1;
@@ -458,37 +460,10 @@ export class MainForm extends Form {
     }
 
     refreshLayers() {
-        if (!LstLayers) return;
         this.ensureActiveLayer();
-        const layer = this.activeLayerObject();
-
         this.syncingLayers = true;
-
-        /* Keep the rows when only a count or a name changed: a rebuild would
-         * put the scroll back at the top after every drag. */
-        let sameRows = LstLayers.Count === this.doc.layers.length;
-        if (sameRows) {
-            for (let i = 0; i < this.doc.layers.length; i++) {
-                const item = this.doc.layers[this.doc.layers.length - 1 - i];
-                if (LstLayers.KeyAt(i) !== item.id) { sameRows = false; break; }
-            }
-        }
-        if (sameRows) {
-            for (let i = 0; i < this.doc.layers.length; i++) {
-                const item = this.doc.layers[this.doc.layers.length - 1 - i];
-                LstLayers.SetText(i, this.layerLabel(item));
-            }
-        } else {
-            LstLayers.Clear();
-            /* The list reads top first, the array paints bottom first. */
-            for (let i = this.doc.layers.length - 1; i >= 0; i--) {
-                const item = this.doc.layers[i];
-                LstLayers.Add(this.layerLabel(item), item.id);
-            }
-        }
-        if (layer) LstLayers.Key = layer.id;
+        this.layers.refresh(this.doc, this.activeLayer);
         this.syncingLayers = false;
-
         this.refreshLayerControls();
     }
 
@@ -766,6 +741,8 @@ export class MainForm extends Form {
         }
         moveGesture(this, { x: x, y: y, world: this.toWorld(x, y),
                             shift: shift });
+        if (this.drag.kind === "move" || this.drag.kind === "resize")
+            this.syncGeometry();
         Canvas.Redraw();
     }
 
@@ -1006,17 +983,23 @@ export class MainForm extends Form {
     }
 
     TxtEdit_GotFocus()          { this.setTyping(true); }
-    TxtPageName_GotFocus()      { this.setTyping(true); }
-    TxtLayerName_GotFocus()     { this.setTyping(true); }
     TxtLibraryFilter_GotFocus() { this.setTyping(true); }
     SpnStrokeWidth_GotFocus()   { this.setTyping(true); }
     SpnFont_GotFocus()          { this.setTyping(true); }
     SpnRotation_GotFocus()      { this.setTyping(true); }
+    SpnX_GotFocus()             { this.setTyping(true); }
+    SpnY_GotFocus()             { this.setTyping(true); }
+    SpnW_GotFocus()             { this.setTyping(true); }
+    SpnH_GotFocus()             { this.setTyping(true); }
 
     TxtLibraryFilter_LostFocus() { this.setTyping(false); }
     SpnStrokeWidth_LostFocus()   { this.setTyping(false); }
     SpnFont_LostFocus()          { this.setTyping(false); }
     SpnRotation_LostFocus()      { this.setTyping(false); }
+    SpnX_LostFocus()             { this.setTyping(false); }
+    SpnY_LostFocus()             { this.setTyping(false); }
+    SpnW_LostFocus()             { this.setTyping(false); }
+    SpnH_LostFocus()             { this.setTyping(false); }
 
     /* ------------------------------------------------------------ clipboard */
 
@@ -1462,7 +1445,79 @@ export class MainForm extends Form {
         CmbRoute.Index = route === "curved" ? 2
             : (route === "straight" ? 1 : 0);
         BtnTextColor.Value = colorButtonValue(color);
+        if (edges.length)
+            CmbArrows.Key = edges[0].arrowStart === true
+                ? (edges[0].arrowEnd !== false ? "both" : "start")
+                : (edges[0].arrowEnd !== false ? "end" : "none");
         this.syncingFormat = false;
+
+        this.syncGeometry();
+        this.showProperties(shapes, edges);
+    }
+
+    /* Also asked for on every motion of a drag, so the numbers follow it. */
+    syncGeometry() {
+        const shapes = this.selectedShapes();
+        if (shapes.length !== 1) return;
+        this.syncingFormat = true;
+        SpnX.Value = Math.round(shapes[0].x);
+        SpnY.Value = Math.round(shapes[0].y);
+        SpnW.Value = Math.round(shapes[0].w);
+        SpnH.Value = Math.round(shapes[0].h);
+        this.syncingFormat = false;
+    }
+
+    /* The panel shows what the selection has. With nothing selected it is the
+     * style the next shape and the next connector get. */
+    showProperties(shapes, edges) {
+        const none = !shapes.length && !edges.length;
+        const forShapes = none || shapes.length > 0;
+
+        SecGeometry.Visible = shapes.length > 0;
+        GridGeometry.Visible = shapes.length === 1;
+        GridFill.Visible = forShapes;
+        RowAlign.Visible = forShapes;
+        GridVAlign.Visible = forShapes;
+        SecEdge.Visible = none || edges.length > 0;
+        GridArrows.Visible = edges.length > 0;
+        SecView.Visible = none;
+
+        const n = shapes.length + edges.length;
+        LblProps.Text = none ? Locale.Text("New shapes")
+            : n > 1 ? Locale.Plural("{0} item selected",
+                                    "{0} items selected", n, n)
+            : edges.length ? Locale.Text("Connector")
+            : shapeName(shapes[0].kind);
+    }
+
+    setGeometry(key, value) {
+        if (this.syncingFormat) return;
+        const shapes = this.selectedShapes();
+        if (shapes.length !== 1) return;
+        const before = this.snapshot();
+        if (key === "x" || key === "y") {
+            const at = shapes[0][key];
+            movePieces(this.doc, movingPieces(this.doc, this.sel),
+                       key === "x" ? value - at : 0,
+                       key === "y" ? value - at : 0);
+        } else {
+            shapes[0][key] = value;
+        }
+        this.pushUndo(key === "x" || key === "y" ? Locale.Text("Move")
+                                                 : Locale.Text("Resize"), before);
+        this.refreshAll();
+    }
+
+    SpnX_Change() { this.setGeometry("x", SpnX.Value); }
+    SpnY_Change() { this.setGeometry("y", SpnY.Value); }
+    SpnW_Change() { this.setGeometry("w", SpnW.Value); }
+    SpnH_Change() { this.setGeometry("h", SpnH.Value); }
+
+    CmbArrows_Select() {
+        if (this.syncingFormat) return;
+        const key = CmbArrows.Key;
+        this.setArrows(key === "start" || key === "both",
+                       key === "end" || key === "both");
     }
 
     applyFormat(text, apply) {
@@ -1598,29 +1653,13 @@ export class MainForm extends Form {
     /* ------------------------------------------------------------- pages */
 
     refreshPages() {
-        if (!CmbPage) return;
-        this.syncingPages = true;
-
-        let sameRows = CmbPage.Count === this.book.pages.length;
-        if (sameRows) {
-            for (let i = 0; i < this.book.pages.length; i++) {
-                if (CmbPage.KeyAt(i) !== String(i)) { sameRows = false; break; }
-            }
-        }
-        if (sameRows) {
-            for (let i = 0; i < this.book.pages.length; i++)
-                CmbPage.SetText(i, this.book.pageName(i));
-        } else {
-            CmbPage.Clear();
-            for (let i = 0; i < this.book.pages.length; i++)
-                CmbPage.Add(this.book.pageName(i), String(i));
-        }
-        CmbPage.Index = this.activePage;
-        TxtPageName.Text = this.book.pageName(this.activePage);
-        BtnPageRemove.Enabled = this.book.pages.length > 1;
-        BtnPageUp.Enabled = this.activePage > 0;
-        BtnPageDown.Enabled = this.activePage < this.book.pages.length - 1;
-        this.syncingPages = false;
+        const count = this.book.pages.length;
+        this.strip.refresh(this.book.names, this.activePage);
+        this.ActPageRemove.Enabled = count > 1;
+        this.ActPagePrev.Enabled = this.activePage > 0;
+        this.ActPageNext.Enabled = this.activePage < count - 1;
+        this.ActPageLeft.Enabled = this.activePage > 0;
+        this.ActPageRight.Enabled = this.activePage < count - 1;
     }
 
     switchPage(index) {
@@ -1638,12 +1677,7 @@ export class MainForm extends Form {
         this.zoomFit();
     }
 
-    CmbPage_Select() {
-        if (this.syncingPages) return;
-        this.switchPage(CmbPage.Index);
-    }
-
-    BtnPageAdd_Click() {
+    ActPageAdd_Execute() {
         if (this.editing) this.commitEdit();
         const before = this.snapshot();
         const page = this.book.addPage();
@@ -1656,11 +1690,12 @@ export class MainForm extends Form {
         this.pushUndo(Locale.Text("Add page"), before);
         this.refreshAll();
         this.zoomFit();
-        TxtPageName.SetFocus();
-        TxtPageName.SelectAll();
+        this.strip.edit(this.activePage);
     }
 
-    BtnPageRemove_Click() {
+    ActPageRename_Execute() { this.strip.edit(this.activePage); }
+
+    ActPageRemove_Execute() {
         if (this.book.pages.length < 2) return;
         if (this.editing) this.commitEdit();
         const before = this.snapshot();
@@ -1675,8 +1710,11 @@ export class MainForm extends Form {
         this.zoomFit();
     }
 
-    BtnPageUp_Click()   { this.moveActivePage(-1); }
-    BtnPageDown_Click() { this.moveActivePage(1); }
+    ActPagePrev_Execute() { this.switchPage(this.activePage - 1); }
+    ActPageNext_Execute() { this.switchPage(this.activePage + 1); }
+
+    ActPageLeft_Execute()  { this.moveActivePage(-1); }
+    ActPageRight_Execute() { this.moveActivePage(1); }
 
     moveActivePage(delta) {
         if (this.editing) this.commitEdit();
@@ -1688,27 +1726,18 @@ export class MainForm extends Form {
         this.refreshAll();
     }
 
-    renameActivePage() {
-        if (this.syncingPages) return;
-        const name = TxtPageName.Text.trim();
-        const current = this.book.pageName(this.activePage);
-        if (!name) {
-            TxtPageName.Text = current;
-            return;
-        }
-        if (name === current) return;
-
-        const before = this.snapshot();
-        this.book.setPageName(this.activePage, name);
-        this.pushUndo(Locale.Text("Rename page"), before);
-        this.refreshAll();
+    /* A tab dragged along the strip; the page dragged is the one showing when
+     * it lands. */
+    movePage(from, to) {
+        this.switchPage(from);
+        if (to !== from) this.moveActivePage(to - from);
     }
 
-    TxtPageName_Activate() { this.renameActivePage(); }
-
-    TxtPageName_LostFocus() {
-        this.setTyping(false);
-        this.renameActivePage();
+    renamePage(index, name) {
+        const before = this.snapshot();
+        this.book.setPageName(index, name);
+        this.pushUndo(Locale.Text("Rename page"), before);
+        this.refreshAll();
     }
 
     /* -------------------------------------------------------------- library */
@@ -1933,18 +1962,15 @@ export class MainForm extends Form {
 
     LstLayers_Select() {
         if (this.syncingLayers) return;
-        const id = LstLayers.Key;
-        if (!id || !this.doc.layerById(id)) return;
+        const id = this.layers.idAt(LstLayers.Index);
+        if (!id) return;
         this.activeLayer = id;
         this.refreshLayerControls();
         this.refreshActions();
         Canvas.Redraw();
     }
 
-    LstLayers_Activate() {
-        TxtLayerName.SetFocus();
-        TxtLayerName.SelectAll();
-    }
+    LstLayers_Activate() { this.layers.edit(this.layers.idAt(LstLayers.Index)); }
 
     BtnLayerAdd_Click() {
         const before = this.snapshot();
@@ -1952,8 +1978,7 @@ export class MainForm extends Form {
         this.activeLayer = layer.id;
         this.pushUndo(Locale.Text("Add layer"), before);
         this.refreshAll();
-        TxtLayerName.SetFocus();
-        TxtLayerName.SelectAll();
+        this.layers.edit(layer.id);
     }
 
     BtnLayerRemove_Click() {
@@ -1975,49 +2000,23 @@ export class MainForm extends Form {
         this.refreshAll();
     }
 
-    BtnLayerVisible_Click() {
-        if (this.syncingLayers) return;
-        const layer = this.activeLayerObject();
+    toggleLayer(id, key) {
+        const layer = this.doc.layerById(id);
         if (!layer) return;
         const before = this.snapshot();
-        layer.visible = BtnLayerVisible.Active;
-        this.pruneSelection();
-        this.pushUndo(Locale.Text("Layer visibility"), before);
+        layer[key] = !layer[key];
+        this.pushUndo(key === "visible" ? Locale.Text("Layer visibility")
+                                        : Locale.Text("Layer lock"), before);
         this.refreshAll();
     }
 
-    BtnLayerLocked_Click() {
-        if (this.syncingLayers) return;
-        const layer = this.activeLayerObject();
+    renameLayer(id, name) {
+        const layer = this.doc.layerById(id);
         if (!layer) return;
-        const before = this.snapshot();
-        layer.locked = BtnLayerLocked.Active;
-        this.pruneSelection();
-        this.pushUndo(Locale.Text("Layer lock"), before);
-        this.refreshAll();
-    }
-
-    renameActiveLayer() {
-        if (this.syncingLayers) return;
-        const layer = this.activeLayerObject();
-        if (!layer) return;
-        const name = TxtLayerName.Text.trim();
-        if (!name) {
-            TxtLayerName.Text = layer.name;
-            return;
-        }
-        if (name === layer.name) return;
         const before = this.snapshot();
         layer.name = name;
         this.pushUndo(Locale.Text("Rename layer"), before);
         this.refreshAll();
-    }
-
-    TxtLayerName_Activate() { this.renameActiveLayer(); }
-
-    TxtLayerName_LostFocus() {
-        this.setTyping(false);
-        this.renameActiveLayer();
     }
 
     BtnLayerAssign_Click() {
@@ -2216,14 +2215,26 @@ export class MainForm extends Form {
 
     ActZoomFit_Execute() { this.zoomFit(); }
 
-    MnuGrid_Click() {
-        if (this.syncingGrid) return;
-        this.grid = this.MnuGrid.Value;
+    /* The menu and the panel show the same setting. */
+    setGrid(value) {
+        this.grid = value;
+        this.syncingGrid = true;
+        this.MnuGrid.Value = value;
+        ChkGrid.Active = value;
+        this.syncingGrid = false;
         Canvas.Redraw();
     }
 
+    MnuGrid_Click() {
+        if (!this.syncingGrid) this.setGrid(this.MnuGrid.Value);
+    }
+
+    ChkGrid_Click() {
+        if (!this.syncingGrid) this.setGrid(ChkGrid.Active);
+    }
+
     MnuShortcuts_Click() {
-        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\n+ / −  Zoom\n0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nDouble-click, F2, Enter  Edit text\nEscape  Back to selecting"));
+        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\n+ / −  Zoom\n0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nDouble-click, F2, Enter  Edit text\nEscape  Back to selecting"));
     }
 
     MnuAbout_Click() {

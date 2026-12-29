@@ -204,6 +204,36 @@
     {
       "name": "ActZoomFit",
       "text": "Fit to Window"
+    },
+    {
+      "name": "ActPageAdd",
+      "text": "Add Page"
+    },
+    {
+      "name": "ActPageRename",
+      "text": "Rename Page"
+    },
+    {
+      "name": "ActPagePrev",
+      "text": "Previous Page",
+      "shortcut": "<Control>Page_Up"
+    },
+    {
+      "name": "ActPageNext",
+      "text": "Next Page",
+      "shortcut": "<Control>Page_Down"
+    },
+    {
+      "name": "ActPageLeft",
+      "text": "Move Page Left"
+    },
+    {
+      "name": "ActPageRight",
+      "text": "Move Page Right"
+    },
+    {
+      "name": "ActPageRemove",
+      "text": "Delete Page"
     }
   ],
   "menus": [
@@ -366,6 +396,42 @@
               "action": "ActArrowBoth"
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "MnuPage",
+      "text": "_Page",
+      "children": [
+        {
+          "action": "ActPageAdd"
+        },
+        {
+          "action": "ActPageRename"
+        },
+        {
+          "separator": true
+        },
+        {
+          "action": "ActPagePrev"
+        },
+        {
+          "action": "ActPageNext"
+        },
+        {
+          "separator": true
+        },
+        {
+          "action": "ActPageLeft"
+        },
+        {
+          "action": "ActPageRight"
+        },
+        {
+          "separator": true
+        },
+        {
+          "action": "ActPageRemove"
         }
       ]
     },
@@ -563,206 +629,6 @@
     },
     {
       "type": "Panel",
-      "name": "FormatBar",
-      "properties": {
-        "Arrangement": "Horizontal",
-        "Spacing": 6,
-        "Padding": "4 10",
-        "Height": 40,
-        "Style": "draw-formatbar"
-      },
-      "children": [
-        {
-          "type": "Label",
-          "name": "LblStroke",
-          "properties": {
-            "Text": "Line",
-            "For": "SpnStrokeWidth"
-          }
-        },
-        {
-          "type": "SpinBox",
-          "name": "SpnStrokeWidth",
-          "properties": {
-            "Min": 1,
-            "Max": 8,
-            "Step": 1,
-            "Decimals": 0,
-            "Value": 2,
-            "Numeric": true,
-            "Width": 64,
-            "Height": 30,
-            "AccessibleName": "Line width"
-          }
-        },
-        {
-          "type": "ComboBox",
-          "name": "CmbDash",
-          "properties": {
-            "Width": 88,
-            "Height": 30,
-            "AccessibleName": "Line style"
-          }
-        },
-        {
-          "type": "Separator",
-          "name": "FmtSep1",
-          "properties": {
-            "Orientation": "Vertical",
-            "Width": 14,
-            "Height": 24
-          }
-        },
-        {
-          "type": "Label",
-          "name": "LblFont",
-          "properties": {
-            "Text": "Text",
-            "For": "SpnFont"
-          }
-        },
-        {
-          "type": "SpinBox",
-          "name": "SpnFont",
-          "properties": {
-            "Min": 6,
-            "Max": 72,
-            "Step": 1,
-            "Decimals": 0,
-            "Value": 12,
-            "Numeric": true,
-            "Width": 64,
-            "Height": 30,
-            "AccessibleName": "Font size"
-          }
-        },
-        {
-          "type": "ToggleButton",
-          "name": "BtnBold",
-          "properties": {
-            "Text": "B",
-            "Tooltip": "Bold",
-            "AccessibleName": "Bold",
-            "Font": "Sans Bold 12",
-            "Width": 34,
-            "Height": 30
-          }
-        },
-        {
-          "type": "ToggleButton",
-          "name": "BtnItalic",
-          "properties": {
-            "Text": "I",
-            "Tooltip": "Italic",
-            "AccessibleName": "Italic",
-            "Font": "Sans Italic 12",
-            "Width": 34,
-            "Height": 30
-          }
-        },
-        {
-          "type": "Separator",
-          "name": "FmtSep2",
-          "properties": {
-            "Orientation": "Vertical",
-            "Width": 14,
-            "Height": 24
-          }
-        },
-        {
-          "type": "ToggleButton",
-          "name": "BtnAlignLeft",
-          "properties": {
-            "Tooltip": "Align left",
-            "AccessibleName": "Align left",
-            "Width": 30,
-            "Height": 30,
-            "Icon": "format-justify-left-symbolic"
-          }
-        },
-        {
-          "type": "ToggleButton",
-          "name": "BtnAlignCenter",
-          "properties": {
-            "Tooltip": "Align center",
-            "AccessibleName": "Align center",
-            "Active": true,
-            "Width": 30,
-            "Height": 30,
-            "Icon": "format-justify-center-symbolic"
-          }
-        },
-        {
-          "type": "ToggleButton",
-          "name": "BtnAlignRight",
-          "properties": {
-            "Tooltip": "Align right",
-            "AccessibleName": "Align right",
-            "Width": 30,
-            "Height": 30,
-            "Icon": "format-justify-right-symbolic"
-          }
-        },
-        {
-          "type": "ComboBox",
-          "name": "CmbVAlign",
-          "properties": {
-            "Width": 100,
-            "Height": 30,
-            "AccessibleName": "Vertical alignment"
-          }
-        },
-        {
-          "type": "ComboBox",
-          "name": "CmbRoute",
-          "properties": {
-            "Width": 95,
-            "Height": 30,
-            "AccessibleName": "Connector route",
-            "Tooltip": "Connector route"
-          }
-        },
-        {
-          "type": "SpinBox",
-          "name": "SpnRotation",
-          "properties": {
-            "Min": -360,
-            "Max": 360,
-            "Step": 15,
-            "Decimals": 0,
-            "Value": 0,
-            "Numeric": true,
-            "Width": 56,
-            "Height": 30,
-            "AccessibleName": "Rotation",
-            "Tooltip": "Rotation"
-          }
-        },
-        {
-          "type": "Separator",
-          "name": "FmtSep3",
-          "properties": {
-            "Orientation": "Vertical",
-            "Width": 14,
-            "Height": 24
-          }
-        },
-        {
-          "type": "ColorButton",
-          "name": "BtnTextColor",
-          "properties": {
-            "AccessibleName": "Text color",
-            "Tooltip": "Text color",
-            "HAlign": "Start",
-            "Width": 60,
-            "Height": 28,
-            "Value": "rgb(31,41,55)"
-          }
-        }
-      ]
-    },
-    {
-      "type": "Panel",
       "name": "Body",
       "properties": {
         "Arrangement": "Horizontal",
@@ -943,69 +809,6 @@
                 "AllowEmpty": true,
                 "AccessibleName": "More shapes"
               }
-            },
-            {
-              "type": "Label",
-              "name": "LblStyle",
-              "properties": {
-                "Text": "Style",
-                "Style": "section-title",
-                "Height": 24
-              }
-            },
-            {
-              "type": "Grid",
-              "name": "StyleGrid",
-              "properties": {
-                "Columns": 2,
-                "RowSpacing": 4,
-                "ColumnSpacing": 12,
-                "HAlign": "Fill"
-              },
-              "children": [
-                {
-                  "type": "Label",
-                  "name": "LblFill",
-                  "properties": {
-                    "Text": "Fill",
-                    "For": "BtnFill",
-                    "Height": 22,
-                    "HAlign": "Start"
-                  }
-                },
-                {
-                  "type": "ColorButton",
-                  "name": "BtnFill",
-                  "properties": {
-                    "Value": "rgb(218,232,252)",
-                    "AccessibleName": "Fill color",
-                    "HAlign": "End",
-                    "Width": 70,
-                    "Height": 25
-                  }
-                },
-                {
-                  "type": "Label",
-                  "name": "LblLine",
-                  "properties": {
-                    "Text": "Line",
-                    "For": "BtnLine",
-                    "Height": 22,
-                    "HAlign": "Start"
-                  }
-                },
-                {
-                  "type": "ColorButton",
-                  "name": "BtnLine",
-                  "properties": {
-                    "Value": "rgb(108,142,191)",
-                    "AccessibleName": "Line color",
-                    "HAlign": "End",
-                    "Width": 70,
-                    "Height": 25
-                  }
-                }
-              ]
             }
           ]
         },
@@ -1173,16 +976,678 @@
           "name": "RightTabs",
           "properties": {
             "Tabs": [
+              "Properties",
               "Layers",
               "Library"
             ],
             "Current": 0,
-            "Width": 216,
+            "Width": 264,
             "HAlign": "Fill",
             "VAlign": "Fill",
             "Style": "draw-sidebar-right"
           },
           "children": [
+            {
+              "type": "Scroller",
+              "name": "PropsPage",
+              "properties": {
+                "Arrangement": "Vertical",
+                "Scrollbars": "Vertical",
+                "HAlign": "Fill",
+                "VAlign": "Fill"
+              },
+              "children": [
+                {
+                  "type": "Panel",
+                  "name": "Props",
+                  "properties": {
+                    "Arrangement": "Vertical",
+                    "Spacing": 10,
+                    "Padding": "10",
+                    "HExpand": true
+                  },
+                  "children": [
+                    {
+                      "type": "Label",
+                      "name": "LblProps",
+                      "properties": {
+                        "Text": "New shapes",
+                        "Style": "panel-title",
+                        "Alignment": "Left",
+                        "Ellipsize": true,
+                        "Height": 26
+                      }
+                    },
+                    {
+                      "type": "Panel",
+                      "name": "SecGeometry",
+                      "properties": {
+                        "Arrangement": "Vertical",
+                        "Spacing": 4
+                      },
+                      "children": [
+                        {
+                          "type": "Label",
+                          "name": "SecGeometryTitle",
+                          "properties": {
+                            "Text": "Position and size",
+                            "Style": "section-title",
+                            "Alignment": "Left",
+                            "Height": 24
+                          }
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridGeometry",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblX",
+                              "properties": {
+                                "Text": "X",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnX",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnX",
+                              "properties": {
+                                "Min": -100000,
+                                "Max": 100000,
+                                "Step": 10,
+                                "Decimals": 0,
+                                "Value": 0,
+                                "Numeric": true,
+                                "AccessibleName": "X",
+                                "HAlign": "Fill",
+                                "HExpand": true,
+                                "Height": 30
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblY",
+                              "properties": {
+                                "Text": "Y",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnY",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnY",
+                              "properties": {
+                                "Min": -100000,
+                                "Max": 100000,
+                                "Step": 10,
+                                "Decimals": 0,
+                                "Value": 0,
+                                "Numeric": true,
+                                "AccessibleName": "Y",
+                                "HAlign": "Fill",
+                                "HExpand": true,
+                                "Height": 30
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblW",
+                              "properties": {
+                                "Text": "Width",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnW",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnW",
+                              "properties": {
+                                "Min": 20,
+                                "Max": 100000,
+                                "Step": 10,
+                                "Decimals": 0,
+                                "Value": 20,
+                                "Numeric": true,
+                                "AccessibleName": "Width",
+                                "HAlign": "Fill",
+                                "HExpand": true,
+                                "Height": 30
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblH",
+                              "properties": {
+                                "Text": "Height",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnH",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnH",
+                              "properties": {
+                                "Min": 20,
+                                "Max": 100000,
+                                "Step": 10,
+                                "Decimals": 0,
+                                "Value": 20,
+                                "Numeric": true,
+                                "AccessibleName": "Height",
+                                "HAlign": "Fill",
+                                "HExpand": true,
+                                "Height": 30
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridRotation",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblRotation",
+                              "properties": {
+                                "Text": "Rotation",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnRotation",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnRotation",
+                              "properties": {
+                                "Min": -360,
+                                "Max": 360,
+                                "Step": 15,
+                                "Decimals": 0,
+                                "Value": 0,
+                                "Numeric": true,
+                                "Height": 30,
+                                "AccessibleName": "Rotation",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "name": "SecLook",
+                      "properties": {
+                        "Arrangement": "Vertical",
+                        "Spacing": 4
+                      },
+                      "children": [
+                        {
+                          "type": "Label",
+                          "name": "SecLookTitle",
+                          "properties": {
+                            "Text": "Style",
+                            "Style": "section-title",
+                            "Alignment": "Left",
+                            "Height": 24
+                          }
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridFill",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblFill",
+                              "properties": {
+                                "Text": "Fill",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "BtnFill",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ColorButton",
+                              "name": "BtnFill",
+                              "properties": {
+                                "Value": "rgb(218,232,252)",
+                                "AccessibleName": "Fill color",
+                                "HAlign": "Fill",
+                                "Height": 30,
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridLine",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblLine",
+                              "properties": {
+                                "Text": "Line",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "BtnLine",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ColorButton",
+                              "name": "BtnLine",
+                              "properties": {
+                                "Value": "rgb(108,142,191)",
+                                "AccessibleName": "Line color",
+                                "HAlign": "Fill",
+                                "Height": 30,
+                                "HExpand": true
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblStrokeWidth",
+                              "properties": {
+                                "Text": "Line width",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnStrokeWidth",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnStrokeWidth",
+                              "properties": {
+                                "Min": 1,
+                                "Max": 8,
+                                "Step": 1,
+                                "Decimals": 0,
+                                "Value": 2,
+                                "Numeric": true,
+                                "Height": 30,
+                                "AccessibleName": "Line width",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblDash",
+                              "properties": {
+                                "Text": "Line style",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "CmbDash",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ComboBox",
+                              "name": "CmbDash",
+                              "properties": {
+                                "Height": 30,
+                                "AccessibleName": "Line style",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "name": "SecText",
+                      "properties": {
+                        "Arrangement": "Vertical",
+                        "Spacing": 4
+                      },
+                      "children": [
+                        {
+                          "type": "Label",
+                          "name": "SecTextTitle",
+                          "properties": {
+                            "Text": "Text",
+                            "Style": "section-title",
+                            "Alignment": "Left",
+                            "Height": 24
+                          }
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridText",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblTextColor",
+                              "properties": {
+                                "Text": "Text color",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "BtnTextColor",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ColorButton",
+                              "name": "BtnTextColor",
+                              "properties": {
+                                "AccessibleName": "Text color",
+                                "HAlign": "Fill",
+                                "Height": 30,
+                                "Value": "rgb(31,41,55)",
+                                "HExpand": true
+                              }
+                            },
+                            {
+                              "type": "Label",
+                              "name": "LblFont",
+                              "properties": {
+                                "Text": "Font size",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "SpnFont",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "SpinBox",
+                              "name": "SpnFont",
+                              "properties": {
+                                "Min": 6,
+                                "Max": 72,
+                                "Step": 1,
+                                "Decimals": 0,
+                                "Value": 12,
+                                "Numeric": true,
+                                "Height": 30,
+                                "AccessibleName": "Font size",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Panel",
+                          "name": "RowStyle",
+                          "properties": {
+                            "Arrangement": "Horizontal",
+                            "Spacing": 4
+                          },
+                          "children": [
+                            {
+                              "type": "ToggleButton",
+                              "name": "BtnBold",
+                              "properties": {
+                                "Text": "B",
+                                "Tooltip": "Bold",
+                                "AccessibleName": "Bold",
+                                "Font": "Sans Bold 12",
+                                "Width": 34,
+                                "Height": 30,
+                                "Expand": true
+                              }
+                            },
+                            {
+                              "type": "ToggleButton",
+                              "name": "BtnItalic",
+                              "properties": {
+                                "Text": "I",
+                                "Tooltip": "Italic",
+                                "AccessibleName": "Italic",
+                                "Font": "Sans Italic 12",
+                                "Width": 34,
+                                "Height": 30,
+                                "Expand": true
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Panel",
+                          "name": "RowAlign",
+                          "properties": {
+                            "Arrangement": "Horizontal",
+                            "Spacing": 4
+                          },
+                          "children": [
+                            {
+                              "type": "ToggleButton",
+                              "name": "BtnAlignLeft",
+                              "properties": {
+                                "Tooltip": "Align left",
+                                "AccessibleName": "Align left",
+                                "Width": 30,
+                                "Height": 30,
+                                "Icon": "format-justify-left-symbolic",
+                                "Expand": true
+                              }
+                            },
+                            {
+                              "type": "ToggleButton",
+                              "name": "BtnAlignCenter",
+                              "properties": {
+                                "Tooltip": "Align center",
+                                "AccessibleName": "Align center",
+                                "Active": true,
+                                "Width": 30,
+                                "Height": 30,
+                                "Icon": "format-justify-center-symbolic",
+                                "Expand": true
+                              }
+                            },
+                            {
+                              "type": "ToggleButton",
+                              "name": "BtnAlignRight",
+                              "properties": {
+                                "Tooltip": "Align right",
+                                "AccessibleName": "Align right",
+                                "Width": 30,
+                                "Height": 30,
+                                "Icon": "format-justify-right-symbolic",
+                                "Expand": true
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridVAlign",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblVAlign",
+                              "properties": {
+                                "Text": "Vertical",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "CmbVAlign",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ComboBox",
+                              "name": "CmbVAlign",
+                              "properties": {
+                                "Height": 30,
+                                "AccessibleName": "Vertical alignment",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "name": "SecEdge",
+                      "properties": {
+                        "Arrangement": "Vertical",
+                        "Spacing": 4
+                      },
+                      "children": [
+                        {
+                          "type": "Label",
+                          "name": "SecEdgeTitle",
+                          "properties": {
+                            "Text": "Connector",
+                            "Style": "section-title",
+                            "Alignment": "Left",
+                            "Height": 24
+                          }
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridRoute",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblRoute",
+                              "properties": {
+                                "Text": "Route",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "CmbRoute",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ComboBox",
+                              "name": "CmbRoute",
+                              "properties": {
+                                "Height": 30,
+                                "AccessibleName": "Connector route",
+                                "HAlign": "Fill",
+                                "HExpand": true
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Grid",
+                          "name": "GridArrows",
+                          "properties": {
+                            "Columns": 2,
+                            "RowSpacing": 4,
+                            "ColumnSpacing": 8,
+                            "HAlign": "Fill"
+                          },
+                          "children": [
+                            {
+                              "type": "Label",
+                              "name": "LblArrows",
+                              "properties": {
+                                "Text": "Arrowheads",
+                                "Width": 116,
+                                "Alignment": "Left",
+                                "For": "CmbArrows",
+                                "Ellipsize": true
+                              }
+                            },
+                            {
+                              "type": "ComboBox",
+                              "name": "CmbArrows",
+                              "properties": {
+                                "AccessibleName": "Arrowheads",
+                                "HAlign": "Fill",
+                                "HExpand": true,
+                                "Height": 30
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "name": "SecView",
+                      "properties": {
+                        "Arrangement": "Vertical",
+                        "Spacing": 4
+                      },
+                      "children": [
+                        {
+                          "type": "Label",
+                          "name": "SecViewTitle",
+                          "properties": {
+                            "Text": "Canvas",
+                            "Style": "section-title",
+                            "Alignment": "Left",
+                            "Height": 24
+                          }
+                        },
+                        {
+                          "type": "CheckButton",
+                          "name": "ChkGrid",
+                          "properties": {
+                            "Text": "Show Grid",
+                            "Active": true
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
             {
               "type": "Panel",
               "name": "LayersPage",
@@ -1200,17 +1665,19 @@
                     "VAlign": "Fill",
                     "Expand": true,
                     "Height": 160,
-                    "MinHeight": 120
+                    "MinHeight": 120,
+                    "Arrangement": "Vertical",
+                    "Scrollbars": "Vertical"
                   },
                   "children": [
                     {
-                      "type": "ListBox",
+                      "type": "RowList",
                       "name": "LstLayers",
                       "properties": {
                         "HAlign": "Fill",
-                        "VAlign": "Start",
-                        "Width": 190,
-                        "MinHeight": 40,
+                        "VAlign": "Fill",
+                        "HExpand": true,
+                        "VExpand": true,
                         "AccessibleName": "Layers"
                       }
                     }
@@ -1218,19 +1685,19 @@
                 },
                 {
                   "type": "Panel",
-                  "name": "LayerAddRow",
+                  "name": "LayerRow",
                   "properties": {
                     "Arrangement": "Horizontal",
-                    "Spacing": 4,
-                    "Height": 32
+                    "Spacing": 4
                   },
                   "children": [
                     {
                       "type": "Button",
                       "name": "BtnLayerAdd",
                       "properties": {
-                        "Text": "Add",
-                        "Height": 30,
+                        "Icon": "list-add-symbolic",
+                        "Tooltip": "Add layer",
+                        "Height": 32,
                         "Expand": true
                       }
                     },
@@ -1238,28 +1705,19 @@
                       "type": "Button",
                       "name": "BtnLayerRemove",
                       "properties": {
-                        "Text": "Remove",
-                        "Height": 30,
+                        "Icon": "list-remove-symbolic",
+                        "Tooltip": "Remove layer",
+                        "Height": 32,
                         "Expand": true
                       }
-                    }
-                  ]
-                },
-                {
-                  "type": "Panel",
-                  "name": "LayerMoveRow",
-                  "properties": {
-                    "Arrangement": "Horizontal",
-                    "Spacing": 4,
-                    "Height": 32
-                  },
-                  "children": [
+                    },
                     {
                       "type": "Button",
                       "name": "BtnLayerUp",
                       "properties": {
-                        "Text": "Move up",
-                        "Height": 30,
+                        "Icon": "go-up-symbolic",
+                        "Tooltip": "Move layer up",
+                        "Height": 32,
                         "Expand": true
                       }
                     },
@@ -1267,49 +1725,13 @@
                       "type": "Button",
                       "name": "BtnLayerDown",
                       "properties": {
-                        "Text": "Move down",
-                        "Height": 30,
+                        "Icon": "go-down-symbolic",
+                        "Tooltip": "Move layer down",
+                        "Height": 32,
                         "Expand": true
                       }
                     }
                   ]
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnLayerVisible",
-                  "properties": {
-                    "Text": "Visible",
-                    "Active": true,
-                    "HAlign": "Fill",
-                    "Height": 30
-                  }
-                },
-                {
-                  "type": "ToggleButton",
-                  "name": "BtnLayerLocked",
-                  "properties": {
-                    "Text": "Locked",
-                    "HAlign": "Fill",
-                    "Height": 30
-                  }
-                },
-                {
-                  "type": "Label",
-                  "name": "LblLayerName",
-                  "properties": {
-                    "Text": "Name",
-                    "For": "TxtLayerName",
-                    "Height": 22
-                  }
-                },
-                {
-                  "type": "TextBox",
-                  "name": "TxtLayerName",
-                  "properties": {
-                    "HAlign": "Fill",
-                    "Height": 32,
-                    "AccessibleName": "Layer name"
-                  }
                 },
                 {
                   "type": "Button",
@@ -1467,82 +1889,68 @@
       "name": "PageBar",
       "properties": {
         "Arrangement": "Horizontal",
-        "Spacing": 6,
-        "Padding": "5 10",
+        "Spacing": 4,
+        "Padding": "3 8",
         "Height": 38,
-        "Style": "draw-pagebar"
+        "Style": "draw-pagebar",
+        "Menu": [
+          {
+            "action": "ActPageAdd"
+          },
+          {
+            "action": "ActPageRename"
+          },
+          {
+            "separator": true
+          },
+          {
+            "action": "ActPageLeft"
+          },
+          {
+            "action": "ActPageRight"
+          },
+          {
+            "separator": true
+          },
+          {
+            "action": "ActPageRemove"
+          }
+        ]
       },
       "children": [
-        {
-          "type": "Label",
-          "name": "LblPage",
-          "properties": {
-            "Text": "Page",
-            "For": "CmbPage"
-          }
-        },
-        {
-          "type": "ComboBox",
-          "name": "CmbPage",
-          "properties": {
-            "Width": 220,
-            "Height": 32,
-            "Expand": true,
-            "AccessibleName": "Pages"
-          }
-        },
         {
           "type": "Button",
           "name": "BtnPageAdd",
           "properties": {
-            "Height": 30,
+            "Action": "ActPageAdd",
+            "Icon": "list-add-symbolic",
             "Tooltip": "Add page",
-            "Icon": "list-add-symbolic"
+            "Style": "flat",
+            "Height": 30
           }
         },
         {
-          "type": "Button",
-          "name": "BtnPageRemove",
+          "type": "Scroller",
+          "name": "PageScroll",
           "properties": {
-            "Height": 30,
-            "Tooltip": "Remove page",
-            "Icon": "list-remove-symbolic"
-          }
-        },
-        {
-          "type": "Button",
-          "name": "BtnPageUp",
-          "properties": {
-            "Height": 30,
-            "Tooltip": "Move page up",
-            "Icon": "go-up-symbolic"
-          }
-        },
-        {
-          "type": "Button",
-          "name": "BtnPageDown",
-          "properties": {
-            "Height": 30,
-            "Tooltip": "Move page down",
-            "Icon": "go-down-symbolic"
-          }
-        },
-        {
-          "type": "Label",
-          "name": "LblPageName",
-          "properties": {
-            "Text": "Name",
-            "For": "TxtPageName"
-          }
-        },
-        {
-          "type": "TextBox",
-          "name": "TxtPageName",
-          "properties": {
-            "Width": 180,
-            "Height": 30,
-            "AccessibleName": "Page name"
-          }
+            "Arrangement": "Horizontal",
+            "Scrollbars": "Horizontal",
+            "Expand": true,
+            "HAlign": "Fill",
+            "Height": 34
+          },
+          "children": [
+            {
+              "type": "Panel",
+              "name": "PageTabs",
+              "properties": {
+                "Arrangement": "Horizontal",
+                "Spacing": 2,
+                "HExpand": true
+              },
+              "children": []
+            }
+          ]
         }
       ]
     },

@@ -55,3 +55,21 @@ export function moreShapes() {
         { kind: "nor",         name: Locale.Text("NOR gate") },
     ];
 }
+
+/* What the properties panel calls a shape. */
+export function shapeName(kind) {
+    switch (kind) {
+    case "rect":       return Locale.Text("Rectangle");
+    case "round":      return Locale.Text("Rounded rectangle");
+    case "ellipse":    return Locale.Text("Ellipse");
+    case "diamond":    return Locale.Text("Decision");
+    case "terminator": return Locale.Text("Terminator");
+    case "data":       return Locale.Text("Data");
+    case "cylinder":   return Locale.Text("Database");
+    case "note":       return Locale.Text("Note");
+    case "text":       return Locale.Text("Text");
+    case "image":      return Locale.Text("Image");
+    }
+    const more = moreShapes().find((item) => item.kind === kind);
+    return more ? more.name : Locale.Text("Shape");
+}

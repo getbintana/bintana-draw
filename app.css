@@ -37,14 +37,41 @@
     border-left: 1px solid rgba(0, 0, 0, 0.10);
 }
 
+/* Three tabs in the width of the panel: the theme's own padding hides the last
+ * one behind a scroll arrow. */
+.draw-sidebar-right header tab {
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
 .draw-pagebar {
     background: rgba(0, 0, 0, 0.025);
     border-top: 1px solid rgba(0, 0, 0, 0.10);
 }
 
-.draw-formatbar {
-    background: rgba(0, 0, 0, 0.02);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+.panel-title {
+    font-weight: 700;
+    font-size: 1.1em;
+}
+
+.page-tab {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    padding: 2px 12px;
+    font-weight: 400;
+    opacity: 0.75;
+}
+
+.page-tab-active {
+    border-bottom-color: #3584e4;
+    font-weight: 700;
+    opacity: 1;
 }
 
 .draw-preview {

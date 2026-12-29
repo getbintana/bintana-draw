@@ -45,9 +45,13 @@ BINTANA=/path/to/build/bintana tests/run.sh
 - `Arrange.js` — guides, align, distribute, order, and `movingPieces`, which
   says what a move takes along. Arithmetic over a `Diagram`, no widget.
 - `ShapeCatalog.js` — default sizes and the "More shapes" names.
+- `SidePanels.js` — `PageStrip` and `LayerList`: rows made in code, with a name
+  that turns into a field. They report to an `owner`; the document and the undo
+  step stay in `MainForm`.
 - `MainForm.js` — the tool, the selection, the file and the undo history. No
   drawing beyond the overlay text editor.
-- `MainForm.form` — menus, actions, toolbar, palette, canvas and status bar.
+- `MainForm.form` — menus, actions, toolbar, palette, canvas, properties
+  panel, page strip and status bar.
 
 ## Traps this project has already met
 
@@ -103,7 +107,7 @@ BINTANA=/path/to/build/bintana tests/run.sh
   `Application.ConfigDirectory`, not part of the document and not undoable.
   The preview is a scratch `Diagram` built the same way, so it renders with
   `drawExport` instead of a second painter.
-- **The right panel is a Notebook now.** `LayersPage` and `LibraryPage` are
+- **The right panel is a Notebook.** `PropsPage`, `LayersPage` and `LibraryPage` are
   sibling pages; controls keep their names, but a new right-side panel must be
   added as a page rather than as another sibling of `RightTabs`.
 - **An imported `.drawio` is not the save path.** `this.path` stays empty and
@@ -181,7 +185,17 @@ BINTANA=/path/to/build/bintana tests/run.sh
   canvas and the export use, `pointInShape` inverse-rotates the pointer, and
   `sideAnchor` rotates the connector anchor. Resize handles are hidden while a
   shape is rotated (`handleAt` refuses), so the geometry stays honest.
-- **The format bar writes defaults as well as the selection**, except the
+- **The properties panel is one set of controls, shown by section.**
+  `showProperties` hides what the selection has not; a new property is a row in
+  the section it belongs to, filled in by `syncFormatControls`. The numbers of
+  place and size are refilled by `syncGeometry` on every motion of a drag.
+- **A `Button` never raises `DblClick`.** It keeps the press for its own click,
+  so `PageStrip` counts two clicks. `Click()` from a test does not show this.
+- **Ctrl+PageUp is an action, not a `Form_KeyPress`.** A focused `Scroller`
+  takes the key first; an accelerator comes before it.
+- **A refresh must not rebuild the page tabs or the layer rows** while their
+  number is the same: it would destroy the button whose click is running.
+- **The properties panel writes defaults as well as the selection**, except the
   rotation, which belongs to one shape. A change with
   nothing selected is the style the next shape gets; a change with something
   selected is one undo step and also becomes the default. `syncingFormat`

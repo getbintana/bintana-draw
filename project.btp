@@ -7,6 +7,7 @@
     "Arrange.js",
     "ShapeCatalog.js",
     "Gestures.js",
+    "SidePanels.js",
     "DrawioImport.js",
     "Stencil.js",
     "StencilCatalog.js",
