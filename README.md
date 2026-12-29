@@ -68,6 +68,9 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Recovery** — unsaved work is copied every few seconds under the
   application's data folder. If the program ends without closing, the next
   window offers it back; your own file is not touched until you save.
+- **Style from one to others** — Ctrl+Shift+C copies the look of a shape or a
+  line, and Ctrl+Shift+V puts it on everything selected.
+- **Recent** — `File > Open Recent` has the last ten diagrams.
 - **Pages** — tabs under the canvas. Double-click one to rename it, drag it to
   reorder, right-click for the rest; Ctrl+PageUp and Ctrl+PageDown go from one
   to the next. Every page has its own layers and shapes; the whole book is
@@ -209,6 +212,8 @@ ShapePalette.js  their buttons, the filter and the drag to the canvas
 QuickConnect.js  the arrows around a shape, and where the next one goes
 Typing.js        the character a key name writes, accents included
 Recovery.js      the copy of unsaved work, and whose it is
+RecentFiles.js   the last diagrams, shared by every window
+Style.js         the look of one shape or line, for others
 SidePanels.js    the page tabs and the layer rows, edited in place
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar

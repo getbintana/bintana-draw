@@ -77,6 +77,18 @@
       "enabled": false
     },
     {
+      "name": "ActCopyStyle",
+      "text": "Copy Style",
+      "shortcut": "<Control><Shift>c",
+      "enabled": false
+    },
+    {
+      "name": "ActPasteStyle",
+      "text": "Paste Style",
+      "shortcut": "<Control><Shift>v",
+      "enabled": false
+    },
+    {
       "name": "ActDuplicate",
       "text": "Duplicate",
       "shortcut": "<Control>d",
@@ -248,6 +260,15 @@
           "action": "ActOpen"
         },
         {
+          "name": "MnuRecent",
+          "text": "Open Recent",
+          "dynamic": true
+        },
+        {
+          "name": "MnuRecentClear",
+          "text": "Clear Recent List"
+        },
+        {
           "separator": true
         },
         {
@@ -300,6 +321,15 @@
         },
         {
           "action": "ActDelete"
+        },
+        {
+          "separator": true
+        },
+        {
+          "action": "ActCopyStyle"
+        },
+        {
+          "action": "ActPasteStyle"
         },
         {
           "separator": true
@@ -784,6 +814,15 @@
                   },
                   {
                     "action": "ActDelete"
+                  },
+                  {
+                    "separator": true
+                  },
+                  {
+                    "action": "ActCopyStyle"
+                  },
+                  {
+                    "action": "ActPasteStyle"
                   },
                   {
                     "separator": true

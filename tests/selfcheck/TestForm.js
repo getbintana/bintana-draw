@@ -227,6 +227,7 @@ class TestForm extends Form {
         this.quick(fm);
         this.recovering(fm);
         this.shapes(fm);
+        this.styleAndRecent(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1824,6 +1825,79 @@ class TestForm extends Form {
         this.eq("palette: that is undone", fm.doc.shapes.length, 0);
     }
 
+    styleAndRecent(fm) {
+        this.blank(fm);
+        const a = fm.doc.addShape("rect", 0, 0, 100, 60, {
+            fill: "#ff0000", stroke: "#00ff00", strokeWidth: 5, dash: "dot",
+            textBold: true, fontSize: 20, text: "A" });
+        const b = fm.doc.addShape("ellipse", 200, 0, 100, 60, { text: "B" });
+        const t = fm.doc.addShape("text", 400, 0, 100, 60,
+            { fill: "rgba(0,0,0,0)", stroke: "rgba(0,0,0,0)", fontSize: 30 });
+        const edge = fm.doc.addEdge(a.id, b.id, { arrowStart: true });
+        fm.select([a.id]);
+        fm.ActCopyStyle_Execute();
+        fm.select([b.id, edge.id]);
+        this.check("style: there is one to paste", fm.ActPasteStyle.Enabled);
+        fm.ActPasteStyle_Execute();
+        this.check("style: a shape takes the look and not the rest",
+                   b.fill === "#ff0000" && b.strokeWidth === 5 && b.textBold &&
+                   b.text === "B" && b.kind === "ellipse" && b.x === 200);
+        this.check("style: a line takes what lines have",
+                   edge.stroke === "#00ff00" && edge.dash === "dot" &&
+                   edge.dashed && edge.arrowStart && edge.fill === undefined);
+        fm.ActUndo_Execute();
+        this.check("style: in one step",
+                   fm.doc.shapeById(b.id).fill !== "#ff0000" &&
+                   fm.doc.edgeById(edge.id).dash === "solid");
+
+        fm.select([t.id]);
+        fm.ActCopyStyle_Execute();
+        fm.select([a.id]);
+        fm.ActPasteStyle_Execute();
+        const now = fm.doc.shapeById(a.id);
+        this.check("style: a text does not make a box vanish",
+                   now.fill === "#ff0000" && now.fontSize === 30);
+
+        /* The recent list. */
+        const real = fm.recent;
+        const store = Path.Join(Application.DataDirectory, "recent-test.json");
+        if (File.Exists(store)) File.Delete(store);
+        fm.recent = new RecentFiles(store);
+        const file = Path.Join(Application.DataDirectory, "recent-test.draw");
+        fm.writeDocument(file);
+        this.eq("recent: saving is remembered", fm.recent.items.join(), file);
+        this.check("recent: and offered", fm.MnuRecent.Enabled);
+
+        const other = new RecentFiles(store);
+        fm.recent.remember("/a/one.draw");
+        other.remember("/a/two.draw");
+        this.eq("recent: another window's are kept",
+                other.items.join(), "/a/two.draw,/a/one.draw," + file);
+        fm.recent.remember(file);
+        this.eq("recent: again is first, once", fm.recent.items.join(),
+                file + ",/a/two.draw,/a/one.draw");
+        this.eq("recent: name and folder", fm.recent.labels()[1],
+                "two.draw — /a");
+
+        fm.resetDocument();
+        fm.MnuRecent_Click(0);
+        this.eq("recent: it opens", fm.path, file);
+        fm.MnuRecent_Click(1);
+        this.check("recent: a missing one leaves the list, not the diagram",
+                   fm.recent.items.join() === file + ",/a/one.draw" &&
+                   fm.path === file);
+        for (let i = 0; i < 15; i++) fm.recent.remember("/n/" + i + ".draw");
+        this.eq("recent: ten at most", fm.recent.items.length, 10);
+        fm.MnuRecentClear_Click();
+        this.check("recent: cleared", !fm.MnuRecent.Enabled &&
+                   new RecentFiles(store).items.length === 0);
+        fm.recent = real;
+        fm.showRecent();
+        fm.resetDocument();
+        File.Delete(store);
+        File.Delete(file);
+    }
+
     recovering(fm) {
         const folder = Path.Join(Application.DataDirectory, "recovery-test");
         if (File.IsDir(folder)) Directory.DeleteTree(folder);
@@ -2097,6 +2171,8 @@ class TestForm extends Form {
             Stage: ["Allocated"],
             TxtEdit: ["KeyPreview", "GotFocus", "LostFocus"],
             BtnToolSelect: ["Click"], BtnToolConnect: ["Click"],
+            ActCopyStyle: ["Execute"], ActPasteStyle: ["Execute"],
+            MnuRecent: ["Click"], MnuRecentClear: ["Click"],
             TxtShapeFilter: ["Change", "Activate", "KeyPress",
                              "GotFocus", "LostFocus"],
             BtnFill: ["Change"], BtnLine: ["Change"],

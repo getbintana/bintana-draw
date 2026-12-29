@@ -850,6 +850,7 @@ msgid ""
 "Ctrl+C  Copy\n"
 "Ctrl+V  Paste\n"
 "Ctrl+D  Duplicate\n"
+"Ctrl+Shift+C / Ctrl+Shift+V  Copy and paste the style\n"
 "Ctrl+A  Select All\n"
 "Delete  Delete\n"
 "Arrows  Move the selection\n"
@@ -875,6 +876,7 @@ msgstr ""
 "Ctrl+C  Copiar\n"
 "Ctrl+V  Pegar\n"
 "Ctrl+D  Duplicar\n"
+"Ctrl+Shift+C / Ctrl+Shift+V  Copiar y pegar el estilo\n"
 "Ctrl+A  Seleccionar todo\n"
 "Supr  Eliminar\n"
 "Flechas  Mover la selección\n"
@@ -1075,3 +1077,27 @@ msgstr "conector círculo"
 
 msgid "connector"
 msgstr "conector"
+
+msgid "Copy Style"
+msgstr "Copiar estilo"
+
+msgid "Paste Style"
+msgstr "Pegar estilo"
+
+msgid "Paste style"
+msgstr "Pegar estilo"
+
+msgid "Open Recent"
+msgstr "Abrir reciente"
+
+msgid "Clear Recent List"
+msgstr "Vaciar la lista de recientes"
+
+msgid "(none yet)"
+msgstr "(todavía ninguno)"
+
+msgid "{0} is not there any more."
+msgstr "{0} ya no está."
+
+msgid "Style copied. Select others and paste it with Ctrl+Shift+V."
+msgstr "Estilo copiado. Seleccioná otros y pegalo con Ctrl+Shift+V."

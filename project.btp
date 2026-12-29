@@ -12,6 +12,8 @@
     "QuickConnect.js",
     "Typing.js",
     "Recovery.js",
+    "RecentFiles.js",
+    "Style.js",
     "DrawioImport.js",
     "Stencil.js",
     "StencilCatalog.js",

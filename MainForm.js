@@ -101,6 +101,9 @@ export class MainForm extends Form {
     strip  = null;
     layers = null;
     clipboard = null;
+    /* The look copied from a shape or a line, for the next ones. */
+    style     = null;
+    recent    = null;
     recovery  = null;
     recoveryTimer = null;
     lateOffer = null;
@@ -155,6 +158,9 @@ export class MainForm extends Form {
 
         this.undo = new UndoStack();
         this.undo.Limit = 120;
+        this.recent = new RecentFiles(
+            Path.Join(Application.ConfigDirectory, "recent.json"));
+        this.showRecent();
         this.recovery = new Recovery(
             Path.Join(Application.DataDirectory, "recovery"));
         this.recoveryTimer = Timer.Every(RECOVERY_BEAT,
@@ -1459,6 +1465,7 @@ export class MainForm extends Form {
         } else {
             this.setStatus(Locale.Text("Opened {0}", Path.Name(path)));
         }
+        this.rememberFile(path);
         this.refreshAll();
         return this.doc;
     }
@@ -1477,6 +1484,7 @@ export class MainForm extends Form {
         this.refreshActions();
         this.refreshTitle();
         this.setStatus(Locale.Text("Saved {0}", Path.Name(path)));
+        this.rememberFile(path);
         return true;
     }
 
@@ -1647,6 +1655,8 @@ export class MainForm extends Form {
         this.ActDelete.Enabled    = page && selected;
         this.ActDuplicate.Enabled = selected;
         this.ActPaste.Enabled     = page && !!this.clipboard;
+        this.ActCopyStyle.Enabled  = page && selected;
+        this.ActPasteStyle.Enabled = page && selected && !!this.style;
         this.ActSelectAll.Enabled = page;
 
         this.ActAlignLeft.Enabled   = canAlign;
@@ -2345,6 +2355,38 @@ export class MainForm extends Form {
         });
     }
 
+    rememberFile(path) {
+        this.recent.remember(Path.Absolute(path));
+        this.showRecent();
+    }
+
+    showRecent() {
+        const empty = !this.recent.items.length;
+        this.MnuRecent.Items = empty ? [Locale.Text("(none yet)")]
+                                     : this.recent.labels();
+        this.MnuRecent.Enabled = !empty;
+        this.MnuRecentClear.Enabled = !empty;
+    }
+
+    /* A file that is not there any more leaves the list when somebody asks for
+     * it, and not before: its disk may only be unplugged. */
+    MnuRecent_Click(index) {
+        const path = this.recent.items[index];
+        if (!path) return;
+        if (!File.Exists(path)) {
+            this.recent.forget(path);
+            this.showRecent();
+            this.setStatus(Locale.Text("{0} is not there any more.", path));
+            return;
+        }
+        this.guard(() => this.openDocument(path));
+    }
+
+    MnuRecentClear_Click() {
+        this.recent.clear();
+        this.showRecent();
+    }
+
     ActSave_Execute() { this.saveDocument(); }
 
     ActSaveAs_Execute() { this.saveAs(); }
@@ -2381,6 +2423,20 @@ export class MainForm extends Form {
     ActCopy_Execute() {
         if (this.editingOwnsKeys()) return;
         this.copySelection();
+    }
+
+    ActCopyStyle_Execute() {
+        const object = this.sel.length ? this.doc.find(this.sel[0]) : null;
+        if (!object) return;
+        this.style = copyStyle(object);
+        this.setStatus(Locale.Text("Style copied. Select others and paste it with Ctrl+Shift+V."));
+        this.refreshActions();
+    }
+
+    ActPasteStyle_Execute() {
+        if (!this.style) return;
+        this.applyFormat(Locale.Text("Paste style"),
+                         (object) => applyStyle(object, this.style));
     }
 
     ActPaste_Execute() {
@@ -2522,7 +2578,7 @@ export class MainForm extends Form {
     }
 
     MnuShortcuts_Click() {
-        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\nCtrl++ / Ctrl+−  Zoom\nCtrl+0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nAny letter  Write in what is selected\nDouble-click, F2, Enter  Edit text\nDouble-click a tool  Keep it in hand\nEscape  Back to selecting"));
+        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+Shift+C / Ctrl+Shift+V  Copy and paste the style\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\nCtrl++ / Ctrl+−  Zoom\nCtrl+0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nAny letter  Write in what is selected\nDouble-click, F2, Enter  Edit text\nDouble-click a tool  Keep it in hand\nEscape  Back to selecting"));
     }
 
     MnuAbout_Click() {

@@ -54,6 +54,10 @@ BINTANA=/path/to/build/bintana tests/run.sh
 - `Typing.js` — from the key name `KeyPress` gives to the character it writes.
 - `Recovery.js` — the copy of unsaved work and the mark that says its window is
   alive. `MainForm` decides when to keep, drop and offer it.
+- `RecentFiles.js` — the recent list, read again before each write because
+  another window may have changed it.
+- `Style.js` — copying a look. A property a shape or a line gains goes in one of
+  its lists.
 - `SidePanels.js` — `PageStrip` and `LayerList`: rows made in code, with a name
   that turns into a field. They report to an `owner`; the document and the undo
   step stay in `MainForm`.
