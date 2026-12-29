@@ -59,6 +59,12 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Text** — double-click a shape or a connector and the editor opens over it.
   Enter or clicking away keeps the text, Shift+Enter starts a new line, and
   Escape puts it back.
+- **Quick connection** — pointing at a shape brings out four arrows. Drag one to
+  another shape to connect them, or click it for the next shape, already
+  connected; a second click on the same side opens a branch.
+- **Typing** — with one thing selected, any letter starts its text. Zoom is
+  Ctrl with `+`, `-` and `0`; those keys alone zoom only with nothing selected.
+- **Several in a row** — double-click a tool to keep it in hand until Escape.
 - **Pages** — tabs under the canvas. Double-click one to rename it, drag it to
   reorder, right-click for the rest; Ctrl+PageUp and Ctrl+PageDown go from one
   to the next. Every page has its own layers and shapes; the whole book is
@@ -107,7 +113,7 @@ The window is started with a blank canvas and the shape palette on the left.
   selection; `Edit > Distribute` spaces its centres.
 - **Undo and redo** — every gesture is one step: a drag through forty motions is
   one thing to take back, not forty. The title bar's dot is the unsaved mark.
-- **View** — zoom in and out from the toolbar or with `+`/`-`, fit the diagram,
+- **View** — zoom in and out from the toolbar or with Ctrl and `+`/`-`, fit the diagram,
   pan with the middle button or by holding Space, scroll with the wheel, zoom on
   the pointer with Ctrl and the wheel, and toggle the grid from the View menu.
 - **Files** — `.draw` is JSON, written atomically. A draw.io file (`.drawio`
@@ -130,7 +136,7 @@ The window is started with a blank canvas and the shape palette on the left.
 | `Ctrl+G` / `Ctrl+Shift+G` | Group / ungroup the selection |
 | Double-click a line end | Toggle that end's arrowhead |
 | Arrow keys / `Shift`+arrows | Move the selection 10 / 1 units |
-| `+` / `-` / `0` | Zoom in, zoom out, actual size |
+| `Ctrl` with `+` / `-` / `0` | Zoom in, zoom out, actual size |
 | Middle drag, `Space`+drag | Pan |
 | Wheel / `Ctrl`+wheel | Scroll / zoom on the pointer |
 | Double-click, `F2`, `Enter` | Edit the text of a shape or connector |
@@ -196,6 +202,8 @@ DrawioImport.js  a draw.io diagram, compressed or not, mapped onto a page
 Arrange.js       guides, align, distribute, order -- arithmetic, no widgets
 Gestures.js      what each kind of drag does, and the preview it paints
 ShapeCatalog.js  default sizes and the names of the shapes
+QuickConnect.js  the arrows around a shape, and where the next one goes
+Typing.js        the character a key name writes, accents included
 SidePanels.js    the page tabs and the layer rows, edited in place
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar

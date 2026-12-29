@@ -8,6 +8,8 @@
     "ShapeCatalog.js",
     "Gestures.js",
     "SidePanels.js",
+    "QuickConnect.js",
+    "Typing.js",
     "DrawioImport.js",
     "Stencil.js",
     "StencilCatalog.js",

@@ -27,6 +27,11 @@ const EDGE_HIT     = 8;
 const WHEEL_ZOOM   = 1.1;
 const PASTE_OFFSET = 20;
 const EDIT_MIN_H   = 44;
+const REVEAL_PAD   = 40;
+
+/* Milliseconds between two clicks that are one double click. */
+const DOUBLE_CLICK = 400;
+
 const IMAGE_MAX_W  = 260;
 const IMAGE_MAX_H  = 200;
 
@@ -74,6 +79,15 @@ export class MainForm extends Form {
     activeLayer = "";
     sel    = [];
     tool   = "select";
+    /* The tool stays in hand after drawing, until Escape or another. */
+    toolHeld = false;
+    lastToolClick = { tool: "", at: 0 };
+    /* The shape whose connecting arrows are out. */
+    hover  = "";
+    hoverSide = "";
+    hoverDoc  = null;
+    /* An accent typed on the canvas, waiting for its letter. */
+    accent = "";
     zoom   = 1;
     panX   = 40;
     panY   = 40;
@@ -304,6 +318,7 @@ export class MainForm extends Form {
             grid: this.grid,
             selected: this.sel,
             guides: this.guides,
+            ...this.quickPreview(),
             ...gesturePreview(this),
         }, width, height);
     }
@@ -320,14 +335,20 @@ export class MainForm extends Form {
         };
     }
 
-    chooseTool(tool) {
+    chooseTool(tool, held) {
         if (this.editing) this.commitEdit();
         this.tool = tool;
+        this.toolHeld = held === true;
+        this.hover = "";
         /* Assigning Active raises Click on a ToggleButton, which is wired back
          * to this same choice; the guard is what stops that being a loop. */
         this.syncingTools = true;
         const buttons = this.toolButtons();
-        for (const name in buttons) buttons[name].Active = name === tool;
+        for (const name in buttons) {
+            buttons[name].Active = name === tool;
+            buttons[name].Style = name === tool && this.toolHeld
+                ? "tool-held" : "";
+        }
         /* A tool with no button came from the list, which says which. */
         if (buttons[tool]) CmbMoreShapes.Index = 0;
         else CmbMoreShapes.Key = tool;
@@ -340,9 +361,19 @@ export class MainForm extends Form {
 
     toolButtonClicked(tool) {
         if (this.syncingTools) return;
-        /* A second click on the tool in hand puts it down. */
-        this.chooseTool(this.tool === tool ? "select" : tool);
+        /* A button never raises DblClick, so the two clicks are counted: a
+         * double one keeps the tool, a second one later puts it down. */
+        const now = Date.now(), last = this.lastToolClick;
+        const twice = last.tool === tool && now - last.at < DOUBLE_CLICK;
+        this.lastToolClick = { tool: twice ? "" : tool, at: now };
+        if (twice && tool !== "select") this.chooseTool(tool, true);
+        else this.chooseTool(this.tool === tool ? "select" : tool);
         Canvas.SetFocus();
+    }
+
+    /* Something was drawn. */
+    toolDone() {
+        if (!this.toolHeld) this.chooseTool("select");
     }
 
     BtnToolSelect_Click()     { this.toolButtonClicked("select"); }
@@ -377,8 +408,10 @@ export class MainForm extends Form {
     }
 
     toolHint(tool) {
+        if (this.toolHeld)
+            return Locale.Text("The tool stays in hand. Escape puts it down.");
         switch (tool) {
-        case "select":     return Locale.Text("Select and drag. Double-click to edit text.");
+        case "select":     return Locale.Text("Select and drag. Type to write in what is selected.");
         case "connect":    return Locale.Text("Drag from one shape to another to connect them.");
         case "line":       return Locale.Text("Drag to draw a line.");
         case "arrow":      return Locale.Text("Drag to draw an arrow.");
@@ -638,7 +671,8 @@ export class MainForm extends Form {
             Canvas.PopupMenu(x, y);
         } else if (button === 1) {
             if (this.tool !== "select") this.pressTool(world);
-            else if (!this.pressHandle(x, y, world))
+            else if (!this.pressHandle(x, y, world) &&
+                     !this.pressArrow(x, y, world))
                 this.pressObject(world, shift);
         }
 
@@ -705,6 +739,100 @@ export class MainForm extends Form {
         return true;
     }
 
+    /* ------------------------------------------------------ quick connection */
+
+    /* The shape with its arrows out. Ids start again on every page, so the one
+     * remembered counts only on the page it was pointed at. */
+    hovered() {
+        if (!this.hover || this.hoverDoc !== this.doc) return null;
+        const shape = this.doc.shapeById(this.hover);
+        return shape && this.doc.canSelect(shape) ? shape : null;
+    }
+
+    /* The arrow a press at this point of the screen would take. */
+    arrowAt(x, y) {
+        if (this.tool !== "select") return null;
+        const shape = this.hovered();
+        return shape ? quickArrowAt(shape, this.zoom, this.toWorld(x, y)) : null;
+    }
+
+    updateHover() {
+        const was = this.hovered();
+        const id = this.tool === "select" && !this.editing
+            ? quickShapeAt(this.doc, was, this.zoom,
+                           this.toWorld(this.lastMouse.x, this.lastMouse.y))
+            : "";
+        const arrow = was && id === was.id
+            ? this.arrowAt(this.lastMouse.x, this.lastMouse.y) : null;
+        const side = arrow ? arrow.side : "";
+        if (id === (was ? was.id : "") && side === this.hoverSide) return;
+        this.hover = id;
+        this.hoverDoc = this.doc;
+        this.hoverSide = side;
+        Canvas.Redraw();
+    }
+
+    /* The arrows, and over one of them the shape a click would make. */
+    quickPreview() {
+        if (this.drag || this.editing || this.tool !== "select") return {};
+        const shape = this.hovered();
+        if (!shape) return {};
+        const over = this.arrowAt(this.lastMouse.x, this.lastMouse.y);
+        return {
+            quickArrows: quickArrows(shape, this.zoom),
+            quickOver: over ? over.side : "",
+            createPreview: over ? nextShape(this.doc, shape, over).rect : null,
+        };
+    }
+
+    pressArrow(x, y, world) {
+        const arrow = this.arrowAt(x, y);
+        if (!arrow) return false;
+        if (this.canEditActiveLayer())
+            this.drag = { kind: "quick", from: this.hover, arrow: arrow,
+                          sx: x, sy: y, at: world, target: null, moved: false };
+        return true;
+    }
+
+    addNextShape(from, arrow) {
+        const shape = this.doc.shapeById(from);
+        if (!shape || !this.canEditActiveLayer()) return;
+        const next = nextShape(this.doc, shape, arrow);
+        const options = this.shapeOptions(next.kind);
+        if (next.again)
+            for (const key of ["fill", "stroke", "strokeWidth", "dash",
+                               "fontSize", "textColor", "textBold",
+                               "textItalic", "textAlign", "textVAlign"])
+                options[key] = shape[key];
+        options.layer = this.activeLayer;
+
+        const before = this.snapshot();
+        const r = next.rect;
+        const made = this.doc.addShape(next.kind, r.x, r.y, r.w, r.h, options);
+        this.doc.addEdge(from, made.id, {
+            ...this.edgeOptions(), fromSide: arrow.side, fromPort: arrow.port,
+            toSide: next.toSide,
+        });
+        this.pushUndo(Locale.Text("Add connected shape"), before);
+        this.select([made.id]);
+        this.hover = "";
+        this.reveal(made);
+        this.refreshAll();
+    }
+
+    /* The least pan that brings a shape into view. */
+    reveal(shape) {
+        const box = shapeRectBounds(shape), view = this.viewport();
+        const shift = (start, size, room) => {
+            if (start + size > room - REVEAL_PAD)
+                start -= start + size - (room - REVEAL_PAD);
+            return Math.max(start, REVEAL_PAD);
+        };
+        const x = this.panX + box.x * this.zoom, y = this.panY + box.y * this.zoom;
+        this.panX += shift(x, box.w * this.zoom, view.w) - x;
+        this.panY += shift(y, box.h * this.zoom, view.h) - y;
+    }
+
     pressObject(world, shift) {
         const object = this.doc.shapeAt(world.x, world.y) ||
             this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom);
@@ -736,6 +864,7 @@ export class MainForm extends Form {
         this.lastMouse = { x: x, y: y };
         this.ctrlDown = ctrl === true;
         if (!this.drag) {
+            this.updateHover();
             this.updateCursor();
             return;
         }
@@ -781,7 +910,7 @@ export class MainForm extends Form {
         const dir = this.drag && this.drag.kind === "resize"
             ? this.drag.dir : this.handleAt(x, y);
         if (dir) return RESIZE_CURSORS[dir];
-        if (this.edgeHandleAt(x, y)) return "Hand";
+        if (this.edgeHandleAt(x, y) || this.arrowAt(x, y)) return "Hand";
         const world = this.toWorld(x, y);
         if (this.doc.shapeAt(world.x, world.y)) return "Move";
         if (this.doc.edgeAt(world.x, world.y, EDGE_HIT / this.zoom))
@@ -796,10 +925,14 @@ export class MainForm extends Form {
 
     Canvas_MouseLeave() {
         /* A drag has the pointer grabbed; leaving the widget is not the end of
-         * it. Nothing to do, and deliberately so. */
+         * it. */
+        if (this.drag || !this.hover) return;
+        this.hover = "";
+        Canvas.Redraw();
     }
 
     Canvas_DblClick(x, y) {
+        if (this.drag && this.drag.kind === "quick") return;
         const handle = this.edgeHandleAt(x, y);
         if (handle && handle.kind === "waypoint") {
             const edge = this.doc.edgeById(handle.id);
@@ -909,9 +1042,27 @@ export class MainForm extends Form {
         this.setStatus(Locale.Text("Enter keeps the text, Shift+Enter starts a line, Escape cancels."));
     }
 
+    /* A key pressed on the canvas with one thing selected is the start of its
+     * text, in place of what it said. */
+    startTyping(key) {
+        const mark = deadMark(key);
+        const letter = mark ? "" : typedCharacter(key);
+        if (!mark && !letter) return false;
+        this.beginEdit(this.doc.find(this.sel[0]));
+        if (letter) this.typeOver(letter);
+        this.accent = mark;
+        return true;
+    }
+
+    typeOver(letter) {
+        TxtEdit.Text = letter;
+        TxtEdit.Select(1, letter.length + 1, 0);
+    }
+
     commitEdit() {
         const editing = this.editing;
         if (!editing) return;
+        this.accent = "";
 
         const value = TxtEdit.Text;
         this.editing = null;
@@ -946,6 +1097,7 @@ export class MainForm extends Form {
 
     cancelEdit() {
         if (!this.editing) return;
+        this.accent = "";
         this.editing = null;
         this.clearNotice();
         this.updateStatus();
@@ -957,6 +1109,17 @@ export class MainForm extends Form {
     /* Before the editor takes them: Enter is a new line to it, and here only
      * Shift+Enter is. */
     TxtEdit_KeyPreview(key, ctrl, shift) {
+        /* The dead key went to the canvas, so the editor would write the
+         * letter without its accent. Shift on the way to it is not it. */
+        if (this.accent) {
+            const letter = typedCharacter(key);
+            if (letter) {
+                this.typeOver(accented(letter, this.accent));
+                this.accent = "";
+                return true;
+            }
+            if (key.indexOf("Shift") !== 0) this.accent = "";
+        }
         if (key === "Escape") {
             this.cancelEdit();
             return true;
@@ -2234,7 +2397,7 @@ export class MainForm extends Form {
     }
 
     MnuShortcuts_Click() {
-        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\n+ / −  Zoom\n0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nDouble-click, F2, Enter  Edit text\nEscape  Back to selecting"));
+        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\nCtrl++ / Ctrl+−  Zoom\nCtrl+0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nAny letter  Write in what is selected\nDouble-click, F2, Enter  Edit text\nDouble-click a tool  Keep it in hand\nEscape  Back to selecting"));
     }
 
     MnuAbout_Click() {
@@ -2275,7 +2438,7 @@ export class MainForm extends Form {
 
     /* -------------------------------------------------------------- keyboard */
 
-    Form_KeyPress(key, ctrl, shift) {
+    Form_KeyPress(key, ctrl, shift, alt) {
         if (this.editing) return false;
 
         if (key === "Control_L" || key === "Control_R") {
@@ -2290,16 +2453,22 @@ export class MainForm extends Form {
             return true;
         }
 
-        if (ctrl) return false;
+        const plus = key === "plus" || key === "equal" || key === "KP_Add";
+        const minus = key === "minus" || key === "KP_Subtract";
+        const zero = key === "0" || key === "KP_0";
+        if (ctrl && !plus && !minus && !zero) return false;
+        if (alt) return false;
+        if (!ctrl && key !== "space" && Canvas.Focused && !this.drag &&
+            this.sel.length === 1 && this.startTyping(key)) return true;
 
         if (key === "Left")  { this.nudge(shift ? -1 : -10, 0); return true; }
         if (key === "Right") { this.nudge(shift ? 1 : 10, 0); return true; }
         if (key === "Up")    { this.nudge(0, shift ? -1 : -10); return true; }
         if (key === "Down")  { this.nudge(0, shift ? 1 : 10); return true; }
 
-        if (key === "plus" || key === "equal") { this.zoomBy(1.2); return true; }
-        if (key === "minus") { this.zoomBy(1 / 1.2); return true; }
-        if (key === "0") { this.ActZoomReset_Execute(); return true; }
+        if (plus) { this.zoomBy(1.2); return true; }
+        if (minus) { this.zoomBy(1 / 1.2); return true; }
+        if (zero) { this.ActZoomReset_Execute(); return true; }
         if (key === "space" && Canvas.Focused) {
             this.spaceDown = true;
             this.updateCursor();

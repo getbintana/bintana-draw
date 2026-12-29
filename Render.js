@@ -926,6 +926,24 @@ function drawBand(p, band) {
     p.LineDash = [];
 }
 
+/* `over` is the side the pointer is on. A constant size on the screen. */
+function drawQuickArrows(p, arrows, over, zoom) {
+    const r = 9 / zoom;
+    for (const a of arrows) {
+        const chosen = a.side === over;
+        p.Arc(a.x, a.y, r, 0, 360);
+        p.Color = chosen ? ACCENT : "rgba(53,132,228,0.16)";
+        p.Fill();
+        const tip = 4.5 / zoom, wing = 4 / zoom, back = 2.5 / zoom;
+        p.MoveTo(a.x + a.dx * tip, a.y + a.dy * tip);
+        p.LineTo(a.x - a.dx * back - a.dy * wing, a.y - a.dy * back + a.dx * wing);
+        p.LineTo(a.x - a.dx * back + a.dy * wing, a.y - a.dy * back - a.dx * wing);
+        p.ClosePath();
+        p.Color = chosen ? "#ffffff" : ACCENT;
+        p.Fill();
+    }
+}
+
 export function drawCanvas(p, diagram, view, width, height) {
     p.Color = "#f7f8fa";
     p.Rectangle(0, 0, width, height);
@@ -940,6 +958,8 @@ export function drawCanvas(p, diagram, view, width, height) {
     drawContent(p, diagram, view.selected, view.zoom);
     drawGuides(p, view.guides, view, width, height);
     if (view.createPreview) drawCreatePreview(p, view.createPreview);
+    if (view.quickArrows)
+        drawQuickArrows(p, view.quickArrows, view.quickOver, view.zoom);
     if (view.connectPreview) drawConnectPreview(p, view.connectPreview);
     if (view.linePreview) drawLinePreview(p, view.linePreview);
     if (view.connectionTarget)

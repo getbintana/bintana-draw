@@ -45,6 +45,10 @@ BINTANA=/path/to/build/bintana tests/run.sh
 - `Arrange.js` — guides, align, distribute, order, and `movingPieces`, which
   says what a move takes along. Arithmetic over a `Diagram`, no widget.
 - `ShapeCatalog.js` — default sizes and the "More shapes" names.
+- `QuickConnect.js` — the arrows around the pointed shape: where they are, which
+  is under a point, where the next shape goes. The drag is `quick` in
+  `Gestures.js`.
+- `Typing.js` — from the key name `KeyPress` gives to the character it writes.
 - `SidePanels.js` — `PageStrip` and `LayerList`: rows made in code, with a name
   that turns into a field. They report to an `owner`; the document and the undo
   step stay in `MainForm`.
@@ -189,6 +193,13 @@ BINTANA=/path/to/build/bintana tests/run.sh
   `showProperties` hides what the selection has not; a new property is a row in
   the section it belongs to, filled in by `syncFormatControls`. The numbers of
   place and size are refilled by `syncGeometry` on every motion of a drag.
+- **A dead key pressed on the canvas never reaches the editor.** `startTyping`
+  keeps its mark in `accent`, and `TxtEdit_KeyPreview` joins it to the next
+  letter; without that "á" opens a label that says "a".
+- **Ids start again on every page.** Anything remembered by id between events
+  must remember the page too, as `hovered()` does with `hoverDoc`.
+- **A gesture that draws ends in `toolDone()`, not `chooseTool("select")`**, or a
+  tool kept in hand is put down.
 - **A `Button` never raises `DblClick`.** It keeps the press for its own click,
   so `PageStrip` counts two clicks. `Click()` from a test does not show this.
 - **Ctrl+PageUp is an action, not a `Form_KeyPress`.** A focused `Scroller`

@@ -13,6 +13,7 @@
 const MIN_SIZE    = 20;
 const CLICK_SIZE  = 12;
 const GUIDE_REACH = 6;
+const CLICK_SLOP  = 4;
 
 export function rectBetween(a, b) {
     return {
@@ -135,7 +136,7 @@ function finishCreate(form, d, at) {
     const shape = form.doc.addShape(d.tool, x, y, w, h, options);
     form.select([shape.id]);
     form.pushUndo(Locale.Text("Create shape"), before);
-    form.chooseTool("select");
+    form.toolDone();
 
     if (d.tool === "text") form.beginEdit(shape);
     form.refreshAll();
@@ -241,7 +242,7 @@ function finishFreeLine(form, d, at) {
     form.select([edge.id]);
     form.pushUndo(d.tool === "arrow" ? Locale.Text("Draw arrow")
                                      : Locale.Text("Draw line"), before);
-    form.chooseTool("select");
+    form.toolDone();
     form.refreshAll();
 }
 
@@ -259,13 +260,32 @@ function finishConnect(form, d) {
     }
 
     const before = form.snapshot();
-    const edge = form.doc.addEdge(d.from, d.target, form.edgeOptions());
+    const options = form.edgeOptions();
+    if (d.arrow) {
+        options.fromSide = d.arrow.side;
+        options.fromPort = d.arrow.port;
+        options.toSide = sideToward(form.doc.shapeById(d.target), d.arrow.point);
+    }
+    const edge = form.doc.addEdge(d.from, d.target, options);
     if (!edge) return;
     form.select([edge.id]);
     form.pushUndo(Locale.Text("Connect shapes"), before);
-    form.chooseTool("select");
+    form.toolDone();
     form.setStatus(Locale.Text("Connector added."));
     form.refreshAll();
+}
+
+/* From one of the arrows around a shape: a drag is a connector, and a press
+ * that went nowhere is the next shape. */
+function moveQuick(form, d, at) {
+    if (!d.moved && Math.hypot(at.x - d.sx, at.y - d.sy) < CLICK_SLOP) return;
+    d.moved = true;
+    moveConnect(form, d, at);
+}
+
+function finishQuick(form, d) {
+    if (d.moved) finishConnect(form, d);
+    else form.addNextShape(d.from, d.arrow);
 }
 
 /* --------------------------------------------------------------- selection */
@@ -315,6 +335,7 @@ const GESTURES = {
     create:   { move: follow,       end: finishCreate },
     freeLine: { move: follow,       end: finishFreeLine },
     connect:  { move: moveConnect,  end: finishConnect },
+    quick:    { move: moveQuick,    end: finishQuick },
     band:     { move: follow,       end: finishBand },
 };
 
@@ -346,10 +367,10 @@ export function gesturePreview(form) {
         return { linePreview: { x1: d.start.x, y1: d.start.y,
                                 x2: d.at.x, y2: d.at.y,
                                 arrow: d.tool === "arrow" } };
-    if (d.kind === "connect") {
+    if (d.kind === "connect" || (d.kind === "quick" && d.moved)) {
         const from = form.doc.shapeById(d.from);
         if (!from) return {};
-        const c = shapeCenter(from);
+        const c = d.arrow ? d.arrow.point : shapeCenter(from);
         const target = d.target ? form.doc.shapeById(d.target) : null;
         return {
             connectPreview: { x1: c.x, y1: c.y, x2: d.at.x, y2: d.at.y,

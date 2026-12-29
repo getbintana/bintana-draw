@@ -224,6 +224,7 @@ class TestForm extends Form {
         this.pages(fm);
         this.usability(fm);
         this.properties(fm);
+        this.quick(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1773,6 +1774,106 @@ class TestForm extends Form {
         hidden.visible = false;
         this.eq("use: no guides to a hidden shape",
                 guideTargets(fm.doc, new Set([a.id])).vertical.length, 0);
+    }
+
+    quick(fm) {
+        const press = (x, y) => {
+            fm.Canvas_MouseMove(x, y, 0, false, false);
+            fm.Canvas_MouseDown(x, y, 1, false, false);
+            fm.Canvas_MouseUp(x, y, 1, false, false);
+        };
+        this.blank(fm);
+        const a = fm.doc.addShape("rect", 100, 200, 100, 60,
+                                  { fill: "#d5e8d4", text: "One" });
+        fm.refreshAll();
+        press(224, 230);
+        this.eq("quick: no arrows until the shape is pointed at",
+                fm.doc.shapes.length, 1);
+        fm.Canvas_MouseMove(150, 230, 0, false, false);
+        this.eq("quick: pointing at it brings them", fm.hover, a.id);
+        press(224, 230);
+        this.eq("quick: a click makes the next shape", fm.doc.shapes.length, 2);
+        const b = fm.doc.shapes[1];
+        this.eq("quick: of the same kind and colour", b.kind + b.fill,
+                "rect#d5e8d4");
+        this.eq("quick: without its text", b.text, "");
+        this.check("quick: straight ahead", b.x === 260 && b.y === 200);
+        this.eq("quick: and selected", fm.sel[0], b.id);
+        const route = edgeRoute(fm.doc, fm.doc.edges[0]);
+        this.check("quick: joined by a straight line",
+                   route.every((v, i) => i % 2 === 0 || v === 230));
+
+        fm.Canvas_MouseMove(150, 230, 0, false, false);
+        press(224, 230);
+        this.eq("quick: a second one stands beside it",
+                fm.doc.shapes[2].y, 290);
+        fm.ActUndo_Execute();
+        this.check("quick: one undo takes the shape and its connector",
+                   fm.doc.shapes.length === 2 && fm.doc.edges.length === 1);
+
+        /* A drag from an arrow is a connector, and leaves from that side. */
+        const far = fm.doc.addShape("diamond", 100, 400, 100, 60);
+        fm.Canvas_MouseMove(150, 230, 0, false, false);
+        this.drag(fm, 150, 284, 150, 430);
+        const made = fm.doc.edges[1];
+        this.check("quick: a drag connects", !!made && made.to === far.id);
+        this.eq("quick: from the side of the arrow", made.fromSide, "bottom");
+        this.eq("quick: into the side that faces it", made.toSide, "top");
+        fm.Canvas_MouseMove(150, 230, 0, false, false);
+        this.drag(fm, 76, 230, 20, 230);
+        this.eq("quick: dropped on nothing adds nothing",
+                fm.doc.edges.length, 2);
+
+        /* A decision is followed by a step. */
+        fm.Canvas_MouseMove(150, 430, 0, false, false);
+        press(150, 484);
+        this.eq("quick: after a decision comes a step",
+                fm.doc.shapes[3].kind, "rect");
+
+        const turned = { ...a, rotation: 90 };
+        this.eq("quick: a turned shape points where it looks",
+                quickArrows(turned, 1)[1].side, "bottom");
+
+        /* Typing on the canvas. */
+        this.blank(fm);
+        const s = fm.doc.addShape("rect", 100, 100, 100, 60, { text: "Old" });
+        fm.select([s.id]);
+        this.eq("type: names are characters",
+                ["a", "question", "ntilde", "KP_7", "Shift_L", "F5"]
+                    .map(typedCharacter).join("|"), "a|?|ñ|7||");
+        this.check("type: a letter opens the text", fm.startTyping("H"));
+        this.eq("type: in place of the old", fm.TxtEdit.Text, "H");
+        fm.commitEdit();
+        this.eq("type: and stays", s.text, "H");
+        fm.startTyping("dead_acute");
+        this.eq("type: a dead key waits", fm.TxtEdit.Text, "H");
+        fm.TxtEdit_KeyPreview("Shift_L", false, true);
+        fm.TxtEdit_KeyPreview("A", false, true);
+        this.eq("type: for its letter", fm.TxtEdit.Text, "Á");
+        fm.cancelEdit();
+        this.eq("type: Escape gives the old text back",
+                fm.doc.shapeById(s.id).text, "H");
+        this.check("type: F5 writes nothing", !fm.startTyping("F5"));
+
+        /* A tool kept in hand. */
+        this.blank(fm);
+        fm.lastToolClick = { tool: "", at: 0 };
+        fm.toolButtonClicked("rect");
+        this.check("hold: one click is one shape", !fm.toolHeld);
+        fm.toolButtonClicked("rect");
+        this.check("hold: two keep the tool",
+                   fm.toolHeld && fm.tool === "rect" && fm.BtnToolRect.Active);
+        this.drag(fm, 50, 50, 150, 110);
+        this.drag(fm, 50, 200, 150, 260);
+        this.eq("hold: it draws again", fm.doc.shapes.length, 2);
+        this.eq("hold: and is still in hand", fm.tool, "rect");
+        fm.Form_KeyPress("Escape", false, false);
+        this.check("hold: Escape puts it down",
+                   fm.tool === "select" && !fm.toolHeld);
+        fm.toolButtonClicked("rect");
+        fm.lastToolClick.at -= 1000;
+        fm.toolButtonClicked("rect");
+        this.eq("hold: a slow second click puts it down", fm.tool, "select");
     }
 
     properties(fm) {
