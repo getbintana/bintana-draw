@@ -231,6 +231,15 @@ BINTANA=/path/to/build/bintana tests/run.sh
 - **The last layer is on top**, for the painter, the pointer and the list alike.
   The painter walked them the other way once, and a click took the shape
   underneath.
+- **The dark ground is on the screen only.** `look` in `Render.js` is set by
+  each entry point, and `drawExport` always sets paper. What a shape does not
+  fill goes through `onGround` or `shapeInk`, which lighten a dark colour to one
+  that also reads on white; the document keeps the colour chosen.
+- **Colours in `app.css` come from the theme** (`currentColor`,
+  `@theme_base_color`). The inline editor is the exception: always paper.
+- **Running the window by hand writes to the real configuration.** Changing
+  `HOME` is not enough where `XDG_CONFIG_HOME` is set: point that,
+  `XDG_DATA_HOME` and `XDG_CACHE_HOME` elsewhere too.
 - **The SVG does not clip a label to its shape** as the canvas does: clipped
   text is hard to edit, and that file is for editing.
 - **A `Button` never raises `DblClick`.** It keeps the press for its own click,

@@ -14,6 +14,7 @@ export class StartCards {
 
     constructor(panel, pick) {
         this.buttons = {};
+        this.pictures = [];
         for (const template of templateCatalog())
             this.addCard(panel, template, pick);
     }
@@ -31,7 +32,8 @@ export class StartCards {
         picture.Height = PICTURE_H;
         picture.Style = "draw-preview";
         picture.Cursor = "Hand";
-        picture.On("Draw", (p, w, h) => drawExport(p, diagram, w, h, 8));
+        picture.On("Draw", (p, w, h) => drawPreview(p, diagram, w, h));
+        this.pictures.push(picture);
         picture.On("MouseUp", (x, y, button) => {
             if (button === 1) pick(template);
         });

@@ -124,6 +124,9 @@ The window is started with a blank canvas and the shape palette on the left.
   the pointer with Ctrl and the wheel, and toggle the grid from the View menu.
 - **Templates** — a blank page offers a flow diagram, a process by area, an
   organization chart and a mind map. Drawing on the page puts them away.
+- **Dark** — the window and the canvas follow the desktop, or View >
+  Appearance. Connectors and loose text are lightened on the screen; the
+  document, the exports and the copied image keep their colours on white.
 - **Files** — `.draw` is JSON, written atomically. A draw.io file (`.drawio`
   or XML) can be imported, compressed pages included, and saved as a `.draw`.
   The application asks before throwing unsaved work away; a diagram

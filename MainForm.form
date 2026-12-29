@@ -503,6 +503,12 @@
           "name": "MnuGrid",
           "text": "Show Grid",
           "check": true
+        },
+        {
+          "name": "MnuTheme",
+          "text": "Appearance",
+          "dynamic": true,
+          "radio": true
         }
       ]
     },

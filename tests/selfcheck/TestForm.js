@@ -230,6 +230,7 @@ class TestForm extends Form {
         this.styleAndRecent(fm);
         this.pictures(fm);
         this.templates(fm);
+        this.darkness(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1827,6 +1828,53 @@ class TestForm extends Form {
         this.eq("palette: that is undone", fm.doc.shapes.length, 0);
     }
 
+    /* What the canvas paints, as text. */
+    painted(fm, dark) {
+        const painter = new SvgPainter(400, 300);
+        drawCanvas(painter, fm.doc, { panX: 0, panY: 0, zoom: 1, dark: dark,
+                                      selected: [] }, 400, 300);
+        return painter.toString();
+    }
+
+    darkness(fm) {
+        this.blank(fm);
+        const doc = fm.doc;
+        const a = doc.addShape("rect", 0, 0, 100, 60,
+                               { fill: "#123456", textColor: "#010203", text: "a" });
+        const b = doc.addShape("text", 200, 0, 100, 60,
+                               { textColor: "#040506", text: "b" });
+        doc.addShape("rect", 0, 200, 100, 60,
+                     { fill: "rgba(0,0,0,0)", stroke: "#070809" });
+        doc.addEdge(a.id, b.id, { stroke: "#0a0b0c" });
+        const saved = JSON.stringify(doc.toJSON());
+
+        const light = this.painted(fm, false), dark = this.painted(fm, true);
+        const has = (svg, color) => svg.indexOf(color) >= 0;
+        this.check("dark: the light page has the colours chosen",
+                   ["#123456", "#010203", "#040506", "#070809", "#0a0b0c"]
+                       .every((color) => has(light, color)));
+        this.check("dark: a filled shape keeps its own",
+                   has(dark, "#123456") && has(dark, "#010203"));
+        this.check("dark: what lies on the ground is lightened",
+                   !["#040506", "#070809", "#0a0b0c"]
+                       .some((color) => has(dark, color)));
+        this.check("dark: no colour is broken", dark.indexOf("NaN") < 0);
+        this.eq("dark: the document is not touched",
+                JSON.stringify(doc.toJSON()), saved);
+        this.painted(fm, true);
+        this.check("dark: an export is on paper after a dark frame",
+                   has(diagramToSvg(doc, 8), "#0a0b0c"));
+
+        const before = Settings.Get("theme", "");
+        fm.MnuTheme_Click(2);
+        this.eq("theme: dark for this program", Application.Theme, "dark");
+        this.eq("theme: and the next time", Settings.Get("theme", ""), "dark");
+        fm.MnuTheme_Click(0);
+        this.eq("theme: back to the desktop's", Application.Theme, "");
+        Settings.Set("theme", before);
+        fm.resetDocument();
+    }
+
     templates(fm) {
         fm.chooseTool("select");
         fm.resetDocument();
@@ -2284,7 +2332,9 @@ class TestForm extends Form {
          * runtime looks it up by name and finds nothing. This is the list the
          * window depends on, checked from both sides. */
         const expected = {
-            Form: ["Open", "Close", "KeyPress", "KeyRelease", "Resize", "FileDrop"],
+            Form: ["Open", "Close", "KeyPress", "KeyRelease", "Resize", "FileDrop",
+                   "ThemeChange"],
+            MnuTheme: ["Click"],
             Canvas: ["Draw", "Allocated", "MouseDown", "MouseMove", "MouseUp",
                      "MouseCancel", "LostFocus", "DblClick", "MouseWheel",
                      "FileDrop"],

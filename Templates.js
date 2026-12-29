@@ -13,7 +13,7 @@ const YELLOW = { fill: "#fff2cc", stroke: "#d6b656" };
 const RED    = { fill: "#f8cecc", stroke: "#b85450" };
 const VIOLET = { fill: "#e1d5e7", stroke: "#9673a6" };
 const HEADER = { fill: "#e9ecef", stroke: "#adb5bd", textBold: true };
-const LANE   = { fill: "#ffffff", stroke: "#adb5bd" };
+const LANE   = { fill: "rgba(0,0,0,0)", stroke: "#adb5bd" };
 
 /* By their centre, which is what lines up when the sizes differ. */
 function put(page, kind, x, y, w, h, text, look) {

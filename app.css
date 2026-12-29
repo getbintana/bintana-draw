@@ -5,18 +5,18 @@
  */
 
 .draw-toolbar {
-    background: rgba(0, 0, 0, 0.035);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+    background: alpha(currentColor, 0.035);
+    border-bottom: 1px solid alpha(currentColor, 0.10);
 }
 
 .draw-sidebar {
-    background: rgba(0, 0, 0, 0.025);
-    border-right: 1px solid rgba(0, 0, 0, 0.10);
+    background: alpha(currentColor, 0.025);
+    border-right: 1px solid alpha(currentColor, 0.10);
 }
 
 .draw-status {
-    border-top: 1px solid rgba(0, 0, 0, 0.10);
-    background: rgba(0, 0, 0, 0.025);
+    border-top: 1px solid alpha(currentColor, 0.10);
+    background: alpha(currentColor, 0.025);
 }
 
 .section-title {
@@ -32,9 +32,17 @@
     color: #1f2937;
 }
 
+/* The words are on a node of their own, which a dark theme paints dark. */
+.inline-edit textview,
+.inline-edit text {
+    background: #ffffff;
+    color: #1f2937;
+    caret-color: #1f2937;
+}
+
 .draw-sidebar-right {
-    background: rgba(0, 0, 0, 0.025);
-    border-left: 1px solid rgba(0, 0, 0, 0.10);
+    background: alpha(currentColor, 0.025);
+    border-left: 1px solid alpha(currentColor, 0.10);
 }
 
 /* Three tabs in the width of the panel: the theme's own padding hides the last
@@ -48,8 +56,8 @@
 }
 
 .draw-pagebar {
-    background: rgba(0, 0, 0, 0.025);
-    border-top: 1px solid rgba(0, 0, 0, 0.10);
+    background: alpha(currentColor, 0.025);
+    border-top: 1px solid alpha(currentColor, 0.10);
 }
 
 .panel-title {
@@ -75,8 +83,8 @@
 }
 
 .draw-preview {
-    background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: @theme_base_color;
+    border: 1px solid alpha(currentColor, 0.12);
     border-radius: 4px;
 }
 
@@ -87,8 +95,8 @@
 
 /* The templates over a blank page. */
 .draw-start {
-    background: rgba(255, 255, 255, 0.94);
-    color: #1f2937;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: @theme_base_color;
+    color: @theme_fg_color;
+    border: 1px solid alpha(currentColor, 0.12);
     border-radius: 8px;
 }

@@ -14,6 +14,82 @@
 const KAPPA = 0.5522847498307936;
 const ACCENT = "#3584e4";
 
+const LIGHT = { ground: "#f7f8fa", label: "rgba(255,255,255,0.94)",
+                fine: "rgba(15,23,42,0.055)", coarse: "rgba(15,23,42,0.10)" };
+const DARK  = { ground: "#1f2329", label: "rgba(31,35,41,0.94)",
+                fine: "rgba(255,255,255,0.045)", coarse: "rgba(255,255,255,0.09)" };
+
+/* What is under the drawing in this frame; an export is always on paper. */
+let look = LIGHT;
+
+/* The luminance that reads on the dark ground and on a white shape too: a
+ * connector crosses both. */
+const MIDDLE = 0.25;
+/* The words on a connector have the ground behind them, and are small. */
+const BRIGHT = 0.5;
+const inkCache = new Map();
+
+/* Red, green and blue from 0 to 1 and the opacity, or null for a name. */
+function readColor(color) {
+    const text = String(color);
+    if (text[0] === "#" && (text.length === 4 || text.length === 7)) {
+        const n = text.length === 4 ? 1 : 2;
+        const at = (i) => {
+            const part = text.slice(1 + i * n, 1 + (i + 1) * n);
+            return Number.parseInt(n === 1 ? part + part : part, 16) / 255;
+        };
+        return [at(0), at(1), at(2), 1];
+    }
+    const m = new Regex(/^rgba?\(([^)]*)\)$/i).Match(text);
+    if (!m) return null;
+    const v = m.Group(1).split(",").map((part) => Number.parseFloat(part));
+    return v.length < 3 || v.some((n) => Number.isNaN(n)) ? null
+        : [v[0] / 255, v[1] / 255, v[2] / 255, v.length > 3 ? v[3] : 1];
+}
+
+function lighten(color, target) {
+    const rgba = readColor(color);
+    if (!rgba) return color;
+    const light = rgba.slice(0, 3).map((v) =>
+        v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    const shine = 0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2];
+    if (shine >= target) return color;
+    const white = (target - shine) / (1 - shine);
+    const out = light.map((v) => {
+        const mixed = v + (1 - v) * white;
+        return Math.round(255 * (mixed <= 0.0031308 ? mixed * 12.92
+            : 1.055 * Math.pow(mixed, 1 / 2.4) - 0.055));
+    });
+    return "rgba(" + out.join(",") + "," + rgba[3] + ")";
+}
+
+/* A colour of the document drawn straight on the ground. On screen only: the
+ * document keeps the colour the person chose. */
+function onGround(color, target) {
+    if (look !== DARK) return color;
+    const shine = target || MIDDLE;
+    const key = color + "@" + shine;
+    if (!inkCache.has(key)) inkCache.set(key, lighten(color, shine));
+    return inkCache.get(key);
+}
+
+function seeThrough(color) {
+    const rgba = readColor(color);
+    return !!rgba && rgba[3] < 0.1;
+}
+
+/* Nothing of its own behind its lines and its label. */
+function isBare(s) {
+    if (s.kind === "text") return true;
+    if (s.kind === "vector" && s.vector && s.vector.parts)
+        return !s.vector.parts.some((part) => part.fill &&
+            part.fillAlpha !== 0 && !seeThrough(
+                vectorColor(part.fillColor, s, s.fill || DEFAULT_FILL)));
+    return seeThrough(s.fill || DEFAULT_FILL);
+}
+
+function shapeInk(s, color) { return isBare(s) ? onGround(color) : color; }
+
 /* A .draw carries its images as base64, so the text itself is the key: the
  * same picture in two shapes is decoded once, and a reload makes a new map. */
 const imageCache = new Map();
@@ -325,6 +401,7 @@ function drawVector(p, s) {
     const sx = s.w / Math.max(1, vector.w);
     const sy = s.h / Math.max(1, vector.h);
     const lineScale = Math.min(sx, sy);
+    const bare = isBare(s);
     p.Push();
     for (const part of vector.parts) {
         const commands = vectorCommands(part.d || "");
@@ -338,9 +415,10 @@ function drawVector(p, s) {
             p.Fill();
         }
         if (part.stroke) {
-            p.Color = colorWithAlpha(
+            const ink = colorWithAlpha(
                 vectorColor(part.strokeColor, s, s.stroke || DEFAULT_STROKE),
                 part.strokeAlpha === undefined ? 1 : part.strokeAlpha);
+            p.Color = bare ? onGround(ink) : ink;
             p.LineWidth = part.width > 0
                 ? Math.max(0.5, part.width * lineScale)
                 : (s.strokeWidth || 1.5);
@@ -415,7 +493,7 @@ function labelInShape(p, s) {
     const x = s.x + padX;
 
     p.Font = fontDescription(s.fontSize, s.textBold, s.textItalic);
-    p.Color = s.textColor || DEFAULT_TEXT;
+    p.Color = shapeInk(s, s.textColor || DEFAULT_TEXT);
 
     const pangoAlign = align === "left" ? "Left"
                      : (align === "right" ? "Right" : "Center");
@@ -446,10 +524,10 @@ function edgeLabel(p, e, points) {
     const pad = 4;
     roundRectPath(p, at.x - tw / 2 - pad, at.y - th / 2 - pad,
                   tw + pad * 2, th + pad * 2, 4);
-    p.Color = "rgba(255,255,255,0.94)";
+    p.Color = look.label;
     p.Fill();
 
-    p.Color = e.textColor || e.stroke || DEFAULT_EDGE;
+    p.Color = onGround(e.textColor || e.stroke || DEFAULT_EDGE, BRIGHT);
     p.Text(e.text, at.x - tw / 2, at.y - th / 2);
 }
 
@@ -490,7 +568,7 @@ function drawShape(p, s) {
     p.Fill();
 
     shapePath(p, s);
-    p.Color = s.stroke || DEFAULT_STROKE;
+    p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
     p.LineWidth = s.strokeWidth || 1.5;
     p.LineDash = dashPattern(s.dash, false);
     p.Stroke();
@@ -498,14 +576,14 @@ function drawShape(p, s) {
 
     if (s.kind === "cylinder") {
         cylinderTopPath(p, s);
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.Stroke();
         p.LineDash = [];
     } else if (s.kind === "predefined") {
         const inset = Math.min(16, s.w * 0.12);
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.MoveTo(s.x + inset, s.y);
@@ -516,7 +594,7 @@ function drawShape(p, s) {
         p.LineDash = [];
     } else if (s.kind === "storage") {
         const inset = Math.min(16, s.h * 0.25);
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.MoveTo(s.x, s.y + inset);
@@ -527,7 +605,7 @@ function drawShape(p, s) {
         p.LineDash = [];
     } else if (s.kind === "note") {
         const fold = Math.min(24, s.w * 0.22, s.h * 0.32);
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.MoveTo(s.x + s.w - fold, s.y);
@@ -542,14 +620,14 @@ function drawShape(p, s) {
         p.Color = s.fill || DEFAULT_FILL;
         p.Arc(cx, cy, r, 0, 360);
         p.Fill();
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.Arc(cx, cy, r, 0, 360);
         p.Stroke();
         p.LineDash = [];
     } else if (s.kind === "xor") {
-        p.Color = s.stroke || DEFAULT_STROKE;
+        p.Color = shapeInk(s, s.stroke || DEFAULT_STROKE);
         p.LineWidth = s.strokeWidth || 1.5;
         p.LineDash = dashPattern(s.dash, false);
         p.MoveTo(s.x + s.w * 0.02, s.y);
@@ -582,7 +660,7 @@ function arrowHead(p, points, color, width) {
 
 function drawEdgeLine(p, e, points) {
     if (points.length < 4) return;
-    const color = e.stroke || DEFAULT_EDGE;
+    const color = onGround(e.stroke || DEFAULT_EDGE);
     const width = e.strokeWidth || 2;
     p.Color = color;
     p.LineWidth = width;
@@ -764,7 +842,7 @@ function drawGrid(p, view, width, height) {
     p.Antialias = false;
     p.LineWidth = 1;
 
-    p.Color = "rgba(15,23,42,0.055)";
+    p.Color = look.fine;
     for (let i = first; i <= lastX; i++) {
         if (i % 5 === 0) continue;
         const x = view.panX + i * step;
@@ -777,7 +855,7 @@ function drawGrid(p, view, width, height) {
     }
     p.Stroke();
 
-    p.Color = "rgba(15,23,42,0.10)";
+    p.Color = look.coarse;
     for (let i = first; i <= lastX; i++) {
         if (i % 5 !== 0) continue;
         const x = view.panX + i * step;
@@ -944,7 +1022,8 @@ function drawQuickArrows(p, arrows, over, zoom) {
 }
 
 export function drawCanvas(p, diagram, view, width, height) {
-    p.Color = "#f7f8fa";
+    look = view.dark ? DARK : LIGHT;
+    p.Color = look.ground;
     p.Rectangle(0, 0, width, height);
     p.Fill();
 
@@ -969,7 +1048,19 @@ export function drawCanvas(p, diagram, view, width, height) {
 }
 
 export function drawExport(p, diagram, width, height, padding) {
-    p.Color = "#ffffff";
+    look = LIGHT;
+    drawFitted(p, diagram, width, height, padding, "#ffffff");
+}
+
+/* A small picture inside the window, on the same ground as the canvas. */
+export function drawPreview(p, diagram, width, height) {
+    look = p.Dark ? DARK : LIGHT;
+    drawFitted(p, diagram, width, height, 8,
+               look === DARK ? look.ground : "#ffffff");
+}
+
+function drawFitted(p, diagram, width, height, padding, ground) {
+    p.Color = ground;
     p.Rectangle(0, 0, width, height);
     p.Fill();
 

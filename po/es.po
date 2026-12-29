@@ -1226,3 +1226,15 @@ msgstr "Hacé doble clic en una forma para cambiar su texto."
 
 msgid "Flow diagram"
 msgstr "Diagrama de flujo"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Same as the Desktop"
+msgstr "La del escritorio"
+
+msgid "Light"
+msgstr "Clara"
+
+msgid "Dark"
+msgstr "Oscura"

@@ -28,6 +28,7 @@ const WHEEL_ZOOM   = 1.1;
 const PASTE_OFFSET = 20;
 const EDIT_MIN_H   = 44;
 const REVEAL_PAD   = 40;
+const THEMES       = ["", "light", "dark"];
 const EXPORT_PAD   = 28;
 /* The room the templates of a blank page take. */
 const START_W      = 670;
@@ -177,6 +178,13 @@ export class MainForm extends Form {
             this.refreshActions();
             this.refreshTitle();
         };
+
+        this.MnuTheme.Items = [Locale.Text("Same as the Desktop"),
+                               Locale.Text("Light"), Locale.Text("Dark")];
+        /* Nothing chosen is nothing said: `--theme` may have said something. */
+        const theme = Settings.Get("theme", "");
+        this.MnuTheme.Value = 0;
+        if (theme && THEMES.indexOf(theme) > 0) this.setTheme(theme);
 
         BtnToolSelect.Active = true;
         this.syncingColors = true;
@@ -390,6 +398,7 @@ export class MainForm extends Form {
         }
 
         drawCanvas(p, this.doc, {
+            dark: p.Dark,
             panX: this.panX,
             panY: this.panY,
             zoom: this.zoom,
@@ -2209,20 +2218,16 @@ export class MainForm extends Form {
     }
 
     LibraryPreview_Draw(p, width, height) {
-        p.Color = "#ffffff";
-        p.Rectangle(0, 0, width, height);
-        p.Fill();
-
         const preview = this.libraryPreviewDiagram();
         if (!preview) {
             const text = Locale.Text("No item selected");
-            p.Color = "#6e7781";
+            p.Color = p.Dark ? "#9aa4ae" : "#6e7781";
             p.Font = "Sans 11";
             p.Text(text, (width - p.TextWidth(text)) / 2,
                    (height - p.TextHeight(text)) / 2);
             return;
         }
-        drawExport(p, preview, width, height, 8);
+        drawPreview(p, preview, width, height);
     }
 
     refreshLibraryButtons() {
@@ -2654,6 +2659,25 @@ export class MainForm extends Form {
         ChkGrid.Active = value;
         this.syncingGrid = false;
         Canvas.Redraw();
+    }
+
+    /* ------------------------------------------------------ light and dark */
+
+    /* Chosen here for this program alone; "" is what the desktop says. */
+    setTheme(theme) {
+        Application.Theme = theme;
+        this.MnuTheme.Value = THEMES.indexOf(theme);
+    }
+
+    MnuTheme_Click(index) {
+        this.setTheme(THEMES[index]);
+        Settings.Set("theme", THEMES[index]);
+    }
+
+    Form_ThemeChange() {
+        Canvas.Redraw();
+        LibraryPreview.Redraw();
+        for (const picture of this.start.pictures) picture.Redraw();
     }
 
     MnuGrid_Click() {
