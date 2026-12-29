@@ -3,7 +3,7 @@
  * come from `shapeCatalog()`: a new shape is a line there and an icon named
  * `bd-<kind>-symbolic`.
  *
- * `owner`: pick(kind). What is chosen and what is held stay in `MainForm`,
+ * `owner`: pick(kind), and drag() when a shape leaves for the canvas. What is chosen and what is held stay in `MainForm`,
  * which says so through `show`.
  */
 "use strict";
@@ -70,6 +70,7 @@ export class ShapePalette {
             button.AccessibleName = item.name;
             button.DragData = "shape:" + item.kind;
             button.On("Click", () => this.owner.pick(item.kind));
+            button.On("DragBegin", () => this.owner.drag());
             this.buttons[item.kind] = button;
             this.kinds.push(item.kind);
         }

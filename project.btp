@@ -7,6 +7,8 @@
     "Arrange.js",
     "ShapeCatalog.js",
     "ShapePalette.js",
+    "Templates.js",
+    "StartCards.js",
     "Gestures.js",
     "SidePanels.js",
     "QuickConnect.js",

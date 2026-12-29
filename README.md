@@ -122,6 +122,8 @@ The window is started with a blank canvas and the shape palette on the left.
 - **View** — zoom in and out from the toolbar or with Ctrl and `+`/`-`, fit the diagram,
   pan with the middle button or by holding Space, scroll with the wheel, zoom on
   the pointer with Ctrl and the wheel, and toggle the grid from the View menu.
+- **Templates** — a blank page offers a flow diagram, a process by area, an
+  organization chart and a mind map. Drawing on the page puts them away.
 - **Files** — `.draw` is JSON, written atomically. A draw.io file (`.drawio`
   or XML) can be imported, compressed pages included, and saved as a `.draw`.
   The application asks before throwing unsaved work away; a diagram
@@ -209,6 +211,8 @@ DrawioImport.js  a draw.io diagram, compressed or not, mapped onto a page
 Arrange.js       guides, align, distribute, order -- arithmetic, no widgets
 Gestures.js      what each kind of drag does, and the preview it paints
 ShapeCatalog.js  default sizes, categories and names of the shapes
+Templates.js     the diagrams a blank page offers to start from
+StartCards.js    their cards over the canvas
 ShapePalette.js  their buttons, the filter and the drag to the canvas
 QuickConnect.js  the arrows around a shape, and where the next one goes
 Typing.js        the character a key name writes, accents included
@@ -230,8 +234,8 @@ Two design notes worth knowing before changing it:
   screen points once; shapes store world coordinates. An export sets
   `exporting`, and `Canvas_Draw` paints the same document fitted to white paper.
 - **A `DrawingArea` has no natural size.** HAlign Fill leaves it at the width it
-  was declared with, so `fitCanvas()` copies the stage's allocation into it
-  whenever the stage changes size.
+  was declared with, so `fitCanvas()` gives it the stage's allocation the first
+  time there is one, and Fill follows the stage from there.
 
 ## Checking it
 

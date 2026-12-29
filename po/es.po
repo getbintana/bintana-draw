@@ -1127,3 +1127,102 @@ msgstr "La selección está en el portapapeles como imagen."
 
 msgid "The page is on the clipboard as an image."
 msgstr "La página está en el portapapeles como imagen."
+
+msgid "Start"
+msgstr "Inicio"
+
+msgid "Read the data"
+msgstr "Leer los datos"
+
+msgid "Is it valid?"
+msgstr "¿Es válido?"
+
+msgid "Process it"
+msgstr "Procesarlos"
+
+msgid "End"
+msgstr "Fin"
+
+msgid "Correct it"
+msgstr "Corregirlos"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "No"
+msgstr "No"
+
+msgid "Customer"
+msgstr "Cliente"
+
+msgid "Sales"
+msgstr "Ventas"
+
+msgid "Warehouse"
+msgstr "Depósito"
+
+msgid "Place the order"
+msgstr "Hacer el pedido"
+
+msgid "In stock?"
+msgstr "¿Hay stock?"
+
+msgid "Hear about the delay"
+msgstr "Recibir aviso de demora"
+
+msgid "Pack and ship"
+msgstr "Preparar y enviar"
+
+msgid "Receive it"
+msgstr "Recibirlo"
+
+msgid "Management"
+msgstr "Dirección"
+
+msgid "Administration"
+msgstr "Administración"
+
+msgid "Accounting"
+msgstr "Contabilidad"
+
+msgid "People"
+msgstr "Personal"
+
+msgid "Operations"
+msgstr "Operaciones"
+
+msgid "Production"
+msgstr "Producción"
+
+msgid "Logistics"
+msgstr "Logística"
+
+msgid "Commercial"
+msgstr "Comercial"
+
+msgid "Support"
+msgstr "Soporte"
+
+msgid "Main idea"
+msgstr "Idea principal"
+
+msgid "Topic {0}"
+msgstr "Tema {0}"
+
+msgid "Process by area"
+msgstr "Proceso por área"
+
+msgid "Organization chart"
+msgstr "Organigrama"
+
+msgid "Mind map"
+msgstr "Mapa mental"
+
+msgid "Draw on the page, or start from one of these"
+msgstr "Dibujá en la hoja o empezá con uno de estos"
+
+msgid "Double-click a shape to change its text."
+msgstr "Hacé doble clic en una forma para cambiar su texto."
+
+msgid "Flow diagram"
+msgstr "Diagrama de flujo"

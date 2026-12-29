@@ -29,6 +29,9 @@ const PASTE_OFFSET = 20;
 const EDIT_MIN_H   = 44;
 const REVEAL_PAD   = 40;
 const EXPORT_PAD   = 28;
+/* The room the templates of a blank page take. */
+const START_W      = 670;
+const START_H      = 214;
 
 /* Milliseconds between two clicks that are one double click. */
 const DOUBLE_CLICK = 400;
@@ -141,6 +144,8 @@ export class MainForm extends Form {
     exporting     = false;
     forceClose    = false;
     pendingFit    = false;
+    startLeft     = false;
+    canvasFitted  = false;
     lastMouse     = { x: 0, y: 0 };
 
     /* ------------------------------------------------------------- the form */
@@ -197,6 +202,7 @@ export class MainForm extends Form {
 
         this.palette = new ShapePalette(ShapeList, {
             pick: (kind) => this.toolButtonClicked(kind),
+            drag: () => this.leaveStart(),
         });
 
         SpnStrokeWidth.Value = this.defaultStrokeWidth;
@@ -214,6 +220,7 @@ export class MainForm extends Form {
         this.syncingFormat = false;
 
         this.setGrid(true);
+        this.start = new StartCards(StartList, (item) => this.useTemplate(item));
 
         const typing = (on) => this.setTyping(on);
         this.strip = new PageStrip(PageTabs, {
@@ -261,19 +268,62 @@ export class MainForm extends Form {
     }
 
     /*
-     * A DrawingArea is the one control with no natural size: HAlign Fill alone
-     * leaves it at the width it was declared with, because there is nothing
-     * inside it asking GTK for the room. So the stage is the measure and the
-     * canvas is given its size whenever the stage gets one.
+     * A DrawingArea is the one control with no natural size, so the canvas is
+     * given the stage's the first time it has one. Only then: `Fill` follows
+     * the stage from there, and a size said again would be counted on top of
+     * what it has already stretched.
      */
     fitCanvas() {
         if (!Stage || !Canvas) return;
         const box = Stage.Bounds();
         if (box.Width <= 2 || box.Height <= 2) return;
-        if (Canvas.Width !== box.Width || Canvas.Height !== box.Height) {
+        if (!this.canvasFitted) {
+            this.canvasFitted = true;
             Canvas.Move(0, 0);
             Canvas.Resize(box.Width, box.Height);
         }
+        this.showStart();
+    }
+
+    /* ------------------------------------------------ the templates to start */
+
+    /* Nothing was done here yet, and nothing was undone either. */
+    isUntouched() {
+        return !this.path && !this.importedFrom &&
+            this.book.pages.length === 1 &&
+            !this.doc.shapes.length && !this.doc.edges.length &&
+            !this.undo.CanUndo && !this.undo.CanRedo;
+    }
+
+    showStart() {
+        if (!this.start) return;
+        const box = Stage.Bounds();
+        const show = !this.startLeft && this.tool === "select" &&
+            this.isUntouched() &&
+            box.Width >= START_W + 20 && box.Height >= START_H + 20;
+        if (StartPanel.Visible !== show) StartPanel.Visible = show;
+    }
+
+    /* The person is drawing: out of the way until the next new diagram. */
+    leaveStart() {
+        this.startLeft = true;
+        this.showStart();
+    }
+
+    /* As an opened file and not as a change: leaving it as it came loses
+     * nothing, so there is nothing to ask about. */
+    useTemplate(template) {
+        if (!this.isUntouched()) return;
+        this.book = Document.fromPages([template.build()], [], 0);
+        this.activePage = 0;
+        this.doc = this.book.pages[0];
+        this.activeLayer = this.defaultActiveLayer(this.doc);
+        this.sel = [];
+        this.pendingFit = true;
+        this.fitPending();
+        this.refreshAll();
+        Canvas.SetFocus();
+        this.setStatus(Locale.Text("Double-click a shape to change its text."));
     }
 
     viewport() {
@@ -367,6 +417,7 @@ export class MainForm extends Form {
             showTool(tools[name], name === tool, this.toolHeld);
         this.palette.show(tool, this.toolHeld);
         this.syncingTools = false;
+        this.showStart();
         this.clearNotice();
         this.updateCursor();
         this.updateStatus();
@@ -699,6 +750,7 @@ export class MainForm extends Form {
         /* One drag at a time: a second button does not start another over it. */
         if (this.drag) return;
         if (this.editing) this.commitEdit();
+        this.leaveStart();
         Canvas.SetFocus();
         this.lastMouse = { x: x, y: y };
         this.ctrlDown = ctrl === true;
@@ -1332,6 +1384,7 @@ export class MainForm extends Form {
         this.activeLayer = this.defaultActiveLayer(this.doc);
         this.sel = [];
         this.guides = null;
+        this.startLeft = false;
         this.undo.Clear();
         this.zoom = 1;
         this.panX = 40;
@@ -1673,6 +1726,7 @@ export class MainForm extends Form {
 
     refreshActions() {
         if (!this.undo) return;
+        this.showStart();
         const selected = this.sel.length > 0;
         const page = !this.typing;
         const shapeCount = this.selectedShapes().length;

@@ -782,174 +782,216 @@
           ]
         },
         {
-          "type": "Panel",
-          "name": "Stage",
+          "type": "Overlay",
+          "name": "StageStack",
           "properties": {
             "Expand": true,
             "HAlign": "Fill",
-            "VAlign": "Fill",
-            "Style": "draw-stage"
+            "VAlign": "Fill"
           },
           "children": [
             {
-              "type": "DrawingArea",
-              "name": "Canvas",
+              "type": "Panel",
+              "name": "Stage",
               "properties": {
-                "X": 0,
-                "Y": 0,
-                "Width": 100,
-                "Height": 100,
+                "Expand": true,
                 "HAlign": "Fill",
                 "VAlign": "Fill",
-                "Focusable": true,
-                "AcceptFiles": true,
-                "Cursor": "Arrow",
-                "AccessibleName": "Diagram canvas",
-                "Menu": [
-                  {
-                    "action": "ActUndo"
-                  },
-                  {
-                    "action": "ActRedo"
-                  },
-                  {
-                    "separator": true
-                  },
-                  {
-                    "action": "ActCut"
-                  },
-                  {
-                    "action": "ActCopy"
-                  },
-                  {
-                    "action": "ActPaste"
-                  },
-                  {
-                    "action": "ActDuplicate"
-                  },
-                  {
-                    "action": "ActDelete"
-                  },
-                  {
-                    "separator": true
-                  },
-                  {
-                    "action": "ActCopyStyle"
-                  },
-                  {
-                    "action": "ActPasteStyle"
-                  },
-                  {
-                    "action": "ActCopyImage"
-                  },
-                  {
-                    "separator": true
-                  },
-                  {
-                    "action": "ActSelectAll"
-                  },
-                  {
-                    "separator": true
-                  },
-                  {
-                    "action": "ActGroup"
-                  },
-                  {
-                    "action": "ActUngroup"
-                  },
-                  {
-                    "separator": true
-                  },
-                  {
-                    "text": "Align",
-                    "children": [
+                "Style": "draw-stage"
+              },
+              "children": [
+                {
+                  "type": "DrawingArea",
+                  "name": "Canvas",
+                  "properties": {
+                    "X": 0,
+                    "Y": 0,
+                    "Width": 100,
+                    "Height": 100,
+                    "HAlign": "Fill",
+                    "VAlign": "Fill",
+                    "Focusable": true,
+                    "AcceptFiles": true,
+                    "Cursor": "Arrow",
+                    "AccessibleName": "Diagram canvas",
+                    "Menu": [
                       {
-                        "action": "ActAlignLeft"
+                        "action": "ActUndo"
                       },
                       {
-                        "action": "ActAlignCenter"
-                      },
-                      {
-                        "action": "ActAlignRight"
+                        "action": "ActRedo"
                       },
                       {
                         "separator": true
                       },
                       {
-                        "action": "ActAlignTop"
+                        "action": "ActCut"
                       },
                       {
-                        "action": "ActAlignMiddle"
+                        "action": "ActCopy"
                       },
                       {
-                        "action": "ActAlignBottom"
+                        "action": "ActPaste"
+                      },
+                      {
+                        "action": "ActDuplicate"
+                      },
+                      {
+                        "action": "ActDelete"
+                      },
+                      {
+                        "separator": true
+                      },
+                      {
+                        "action": "ActCopyStyle"
+                      },
+                      {
+                        "action": "ActPasteStyle"
+                      },
+                      {
+                        "action": "ActCopyImage"
+                      },
+                      {
+                        "separator": true
+                      },
+                      {
+                        "action": "ActSelectAll"
+                      },
+                      {
+                        "separator": true
+                      },
+                      {
+                        "action": "ActGroup"
+                      },
+                      {
+                        "action": "ActUngroup"
+                      },
+                      {
+                        "separator": true
+                      },
+                      {
+                        "text": "Align",
+                        "children": [
+                          {
+                            "action": "ActAlignLeft"
+                          },
+                          {
+                            "action": "ActAlignCenter"
+                          },
+                          {
+                            "action": "ActAlignRight"
+                          },
+                          {
+                            "separator": true
+                          },
+                          {
+                            "action": "ActAlignTop"
+                          },
+                          {
+                            "action": "ActAlignMiddle"
+                          },
+                          {
+                            "action": "ActAlignBottom"
+                          }
+                        ]
+                      },
+                      {
+                        "text": "Distribute",
+                        "children": [
+                          {
+                            "action": "ActDistributeHorizontal"
+                          },
+                          {
+                            "action": "ActDistributeVertical"
+                          }
+                        ]
+                      },
+                      {
+                        "text": "Order",
+                        "children": [
+                          {
+                            "action": "ActBringFront"
+                          },
+                          {
+                            "action": "ActSendBack"
+                          },
+                          {
+                            "action": "ActBringForward"
+                          },
+                          {
+                            "action": "ActSendBackward"
+                          }
+                        ]
+                      },
+                      {
+                        "text": "Arrowheads",
+                        "children": [
+                          {
+                            "action": "ActArrowNone"
+                          },
+                          {
+                            "action": "ActArrowEnd"
+                          },
+                          {
+                            "action": "ActArrowStart"
+                          },
+                          {
+                            "action": "ActArrowBoth"
+                          }
+                        ]
                       }
-                    ]
-                  },
-                  {
-                    "text": "Distribute",
-                    "children": [
-                      {
-                        "action": "ActDistributeHorizontal"
-                      },
-                      {
-                        "action": "ActDistributeVertical"
-                      }
-                    ]
-                  },
-                  {
-                    "text": "Order",
-                    "children": [
-                      {
-                        "action": "ActBringFront"
-                      },
-                      {
-                        "action": "ActSendBack"
-                      },
-                      {
-                        "action": "ActBringForward"
-                      },
-                      {
-                        "action": "ActSendBackward"
-                      }
-                    ]
-                  },
-                  {
-                    "text": "Arrowheads",
-                    "children": [
-                      {
-                        "action": "ActArrowNone"
-                      },
-                      {
-                        "action": "ActArrowEnd"
-                      },
-                      {
-                        "action": "ActArrowStart"
-                      },
-                      {
-                        "action": "ActArrowBoth"
-                      }
-                    ]
+                    ],
+                    "AcceptDrop": true
                   }
-                ],
-                "AcceptDrop": true
-              }
+                },
+                {
+                  "type": "TextEditor",
+                  "name": "TxtEdit",
+                  "properties": {
+                    "X": 12,
+                    "Y": 12,
+                    "Width": 200,
+                    "Height": 44,
+                    "Visible": false,
+                    "Font": "Sans 12",
+                    "AccessibleName": "Label text",
+                    "Style": "inline-edit",
+                    "Padding": "2 6",
+                    "Wrap": true
+                  }
+                }
+              ]
             },
             {
-              "type": "TextEditor",
-              "name": "TxtEdit",
+              "type": "Panel",
+              "name": "StartPanel",
               "properties": {
-                "X": 12,
-                "Y": 12,
-                "Width": 200,
-                "Height": 44,
+                "Arrangement": "Vertical",
+                "Spacing": 10,
+                "Padding": "14",
                 "Visible": false,
-                "Font": "Sans 12",
-                "AccessibleName": "Label text",
-                "Style": "inline-edit",
-                "Padding": "2 6",
-                "Wrap": true
-              }
+                "Style": "draw-start",
+                "HAlign": "Center",
+                "VAlign": "Center"
+              },
+              "children": [
+                {
+                  "type": "Label",
+                  "name": "LblStart",
+                  "properties": {
+                    "Text": "Draw on the page, or start from one of these",
+                    "Style": "panel-title"
+                  }
+                },
+                {
+                  "type": "Panel",
+                  "name": "StartList",
+                  "properties": {
+                    "Arrangement": "Horizontal",
+                    "Spacing": 12
+                  }
+                }
+              ]
             }
           ]
         },

@@ -46,6 +46,8 @@ BINTANA=/path/to/build/bintana tests/run.sh
   says what a move takes along. Arithmetic over a `Diagram`, no widget.
 - `ShapeCatalog.js` — default sizes, and the palette's categories, names and
   other words to find a shape by.
+- `Templates.js` — the diagrams a blank page offers, drawn by a function each.
+- `StartCards.js` — their cards. `MainForm.showStart` decides when they show.
 - `ShapePalette.js` — the shape buttons, made from that catalogue, their filter
   and the drag to the canvas.
 - `QuickConnect.js` — the arrows around the pointed shape: where they are, which
@@ -71,8 +73,14 @@ BINTANA=/path/to/build/bintana tests/run.sh
 ## Traps this project has already met
 
 - **A `DrawingArea` has no natural size.** HAlign Fill leaves it at its declared
-  100×100. `fitCanvas()` copies the stage allocation into it on `Allocated` and
-  on every `Form_Resize`.
+  100×100. `fitCanvas()` gives it the stage's allocation **once**; `Fill` adds
+  every later change on its own, and resizing it again counts the change twice
+  (a narrowed window had a canvas narrower than its stage).
+- **What floats over the stage is a layer of `StageStack`**, an `Overlay`, and
+  not a child of `Stage`: there its size would be a floor for the window.
+- **The templates show only on an untouched page**, `isUntouched()`, and never
+  as a dialog. Taking one is like opening a file: no undo step, nothing to
+  save. Its words are `Locale.Text` literals in `Templates.js`.
 - **Assigning `ToggleButton.Active` raises `Click`.** `chooseTool` sets a
   `syncingTools` guard or the palette recurses until the stack ends.
 - **Assigning `ColorButton.Value` raises `Change`.** `syncingColors` is the

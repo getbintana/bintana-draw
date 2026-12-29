@@ -229,6 +229,7 @@ class TestForm extends Form {
         this.shapes(fm);
         this.styleAndRecent(fm);
         this.pictures(fm);
+        this.templates(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1824,6 +1825,51 @@ class TestForm extends Form {
         this.eq("palette: and it is one step", fm.sel[0], made.id);
         fm.ActUndo_Execute();
         this.eq("palette: that is undone", fm.doc.shapes.length, 0);
+    }
+
+    templates(fm) {
+        fm.chooseTool("select");
+        fm.resetDocument();
+        this.check("start: a new page offers the templates", !fm.startLeft &&
+                   fm.isUntouched());
+        fm.chooseTool("rect");
+        this.check("start: not with a tool in hand", !fm.StartPanel.Visible);
+        fm.chooseTool("select");
+        fm.Canvas_MouseDown(5, 5, 1, false, false);
+        fm.Canvas_MouseUp(5, 5, 1, false, false);
+        this.check("start: a press on the canvas takes them away",
+                   !fm.StartPanel.Visible && fm.startLeft);
+
+        for (const item of templateCatalog()) {
+            fm.resetDocument();
+            fm.start.buttons[item.id].Click();
+            const doc = fm.doc;
+            this.check("template " + item.id + ": it opens",
+                       doc.shapes.length > 5 && doc.edges.length > 3);
+            this.check("template " + item.id + ": every line is joined",
+                       doc.edges.every((e) => !!e && !!e.from && !!e.to));
+            this.check("template " + item.id + ": nothing to save or undo",
+                       !fm.undo.Modified && !fm.undo.CanUndo);
+            this.check("template " + item.id + ": the cards are gone",
+                       !fm.StartPanel.Visible);
+            this.check("template " + item.id + ": it has a picture",
+                       diagramToSvg(doc, 8).indexOf("NaN") < 0);
+        }
+
+        /* A template never lands on somebody's work. */
+        const count = fm.doc.shapes.length;
+        fm.useTemplate(templateCatalog()[0]);
+        this.eq("template: not over a diagram", fm.doc.shapes.length, count);
+
+        /* Undoing to the blank page is not a new page. */
+        this.blank(fm);
+        const before = fm.snapshot();
+        fm.doc.addShape("rect", 0, 0, 100, 60);
+        fm.pushUndo("x", before);
+        fm.ActUndo_Execute();
+        this.check("start: an undo does not bring them back",
+                   !fm.doc.shapes.length && !fm.isUntouched());
+        fm.resetDocument();
     }
 
     pictures(fm) {
