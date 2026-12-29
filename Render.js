@@ -799,13 +799,12 @@ function drawContent(p, diagram, selected, zoom) {
     p.LineJoin = "Round";
 
     /* Layers are the paint order: the last one in the document is the one on
-     * top, so the canvas walks them from the end back to the first. */
+     * top, as the pointer and the list of layers take it. */
     const firstLayer = diagram.layers && diagram.layers.length
         ? diagram.layers[0].id : "";
     const layerOf = (object) => object.layer || firstLayer;
 
-    for (let i = diagram.layers.length - 1; i >= 0; i--) {
-        const layer = diagram.layers[i];
+    for (const layer of diagram.layers) {
         if (!layer.visible) continue;
 
         for (const s of diagram.shapes)

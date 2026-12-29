@@ -58,6 +58,8 @@ BINTANA=/path/to/build/bintana tests/run.sh
   another window may have changed it.
 - `Style.js` — copying a look. A property a shape or a line gains goes in one of
   its lists.
+- `SvgPainter.js` — the painter calls `Render.js` makes, written as SVG. A new
+  call there needs its method here.
 - `SidePanels.js` — `PageStrip` and `LayerList`: rows made in code, with a name
   that turns into a field. They report to an `owner`; the document and the undo
   step stay in `MainForm`.
@@ -218,6 +220,11 @@ BINTANA=/path/to/build/bintana tests/run.sh
 - **A recovered copy is an undo step over the saved file**, so `Modified` is true
   with nothing else to track. The old copy is deleted after the new one is on
   the disk, never before.
+- **The last layer is on top**, for the painter, the pointer and the list alike.
+  The painter walked them the other way once, and a click took the shape
+  underneath.
+- **The SVG does not clip a label to its shape** as the canvas does: clipped
+  text is hard to edit, and that file is for editing.
 - **A `Button` never raises `DblClick`.** It keeps the press for its own click,
   so `PageStrip` counts two clicks. `Click()` from a test does not show this.
 - **Ctrl+PageUp is an action, not a `Form_KeyPress`.** A focused `Scroller`

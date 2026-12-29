@@ -42,6 +42,10 @@
       "text": "Export PDF…"
     },
     {
+      "name": "ActExportSvg",
+      "text": "Export SVG…"
+    },
+    {
       "name": "ActQuit",
       "text": "Quit",
       "shortcut": "<Control>q"
@@ -75,6 +79,11 @@
       "text": "Paste",
       "shortcut": "<Control>v",
       "enabled": false
+    },
+    {
+      "name": "ActCopyImage",
+      "text": "Copy as Image",
+      "shortcut": "<Control><Shift>i"
     },
     {
       "name": "ActCopyStyle",
@@ -287,6 +296,9 @@
           "action": "ActExportPdf"
         },
         {
+          "action": "ActExportSvg"
+        },
+        {
           "separator": true
         },
         {
@@ -330,6 +342,9 @@
         },
         {
           "action": "ActPasteStyle"
+        },
+        {
+          "action": "ActCopyImage"
         },
         {
           "separator": true
@@ -823,6 +838,9 @@
                   },
                   {
                     "action": "ActPasteStyle"
+                  },
+                  {
+                    "action": "ActCopyImage"
                   },
                   {
                     "separator": true

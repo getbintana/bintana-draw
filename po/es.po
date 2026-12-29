@@ -851,6 +851,7 @@ msgid ""
 "Ctrl+V  Paste\n"
 "Ctrl+D  Duplicate\n"
 "Ctrl+Shift+C / Ctrl+Shift+V  Copy and paste the style\n"
+"Ctrl+Shift+I  Copy as an image\n"
 "Ctrl+A  Select All\n"
 "Delete  Delete\n"
 "Arrows  Move the selection\n"
@@ -877,6 +878,7 @@ msgstr ""
 "Ctrl+V  Pegar\n"
 "Ctrl+D  Duplicar\n"
 "Ctrl+Shift+C / Ctrl+Shift+V  Copiar y pegar el estilo\n"
+"Ctrl+Shift+I  Copiar como imagen\n"
 "Ctrl+A  Seleccionar todo\n"
 "Supr  Eliminar\n"
 "Flechas  Mover la selección\n"
@@ -1101,3 +1103,27 @@ msgstr "{0} ya no está."
 
 msgid "Style copied. Select others and paste it with Ctrl+Shift+V."
 msgstr "Estilo copiado. Seleccioná otros y pegalo con Ctrl+Shift+V."
+
+msgid "Export SVG…"
+msgstr "Exportar SVG…"
+
+msgid "Export SVG"
+msgstr "Exportar SVG"
+
+msgid "SVG drawing"
+msgstr "Dibujo SVG"
+
+msgid "Copy as Image"
+msgstr "Copiar como imagen"
+
+msgid "There is nothing to copy as an image."
+msgstr "No hay nada para copiar como imagen."
+
+msgid "Cannot copy the image: {0}"
+msgstr "No se puede copiar la imagen: {0}"
+
+msgid "The selection is on the clipboard as an image."
+msgstr "La selección está en el portapapeles como imagen."
+
+msgid "The page is on the clipboard as an image."
+msgstr "La página está en el portapapeles como imagen."

@@ -28,6 +28,7 @@ const WHEEL_ZOOM   = 1.1;
 const PASTE_OFFSET = 20;
 const EDIT_MIN_H   = 44;
 const REVEAL_PAD   = 40;
+const EXPORT_PAD   = 28;
 
 /* Milliseconds between two clicks that are one double click. */
 const DOUBLE_CLICK = 400;
@@ -1527,12 +1528,12 @@ export class MainForm extends Form {
             return;
         }
 
-        const title = kind === "png"
-            ? Locale.Text("Export PNG")
-            : Locale.Text("Export PDF");
-        const filter = kind === "png"
-            ? Locale.Text("PNG image")
-            : Locale.Text("PDF document");
+        const title = kind === "png" ? Locale.Text("Export PNG")
+                    : kind === "svg" ? Locale.Text("Export SVG")
+                    : Locale.Text("Export PDF");
+        const filter = kind === "png" ? Locale.Text("PNG image")
+                     : kind === "svg" ? Locale.Text("SVG drawing")
+                     : Locale.Text("PDF document");
 
         Dialog.SaveFile(title, {
             Folder: this.workFolder(),
@@ -1543,8 +1544,10 @@ export class MainForm extends Form {
             let written = false;
             try {
                 if (kind === "png") {
-                    const size = this.exportSize();
+                    const size = this.exportSize(this.doc);
                     Canvas.Save(path, size.w, size.h);
+                } else if (kind === "svg") {
+                    File.Save(path, diagramToSvg(this.doc, EXPORT_PAD));
                 } else {
                     Canvas.SavePdf(path, 842, 595);
                 }
@@ -1560,8 +1563,36 @@ export class MainForm extends Form {
         }));
     }
 
-    exportSize() {
-        const b = this.doc.bounds();
+    /* What is selected, or the whole page with nothing selected. */
+    imageDiagram() {
+        if (!this.sel.length) return this.doc;
+        const part = new Diagram();
+        part.insert(this.selectionData(), 0, 0, part.layers[0].id);
+        return part;
+    }
+
+    ActCopyImage_Execute() {
+        if (this.editing) this.commitEdit();
+        const diagram = this.imageDiagram();
+        if (!diagram.bounds()) {
+            this.setStatus(Locale.Text("There is nothing to copy as an image."));
+            return;
+        }
+        const size = this.exportSize(diagram);
+        try {
+            Clipboard.CopyImage(Drawing.ToPng(size.w, size.h,
+                (p, w, h) => drawExport(p, diagram, w, h)));
+        } catch (e) {
+            Message.Error(Locale.Text("Cannot copy the image: {0}"), e.message);
+            return;
+        }
+        this.setStatus(this.sel.length
+            ? Locale.Text("The selection is on the clipboard as an image.")
+            : Locale.Text("The page is on the clipboard as an image."));
+    }
+
+    exportSize(diagram) {
+        const b = diagram.bounds();
         const pad = 80;
         return {
             w: clamp(Math.ceil((b.w + pad) * 2), 320, 4096),
@@ -2393,6 +2424,8 @@ export class MainForm extends Form {
 
     ActExportPng_Execute() { this.exportDiagram("png"); }
 
+    ActExportSvg_Execute() { this.exportDiagram("svg"); }
+
     ActExportPdf_Execute() { this.exportDiagram("pdf"); }
 
     ActQuit_Execute() { this.Close(); }
@@ -2578,7 +2611,7 @@ export class MainForm extends Form {
     }
 
     MnuShortcuts_Click() {
-        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+Shift+C / Ctrl+Shift+V  Copy and paste the style\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\nCtrl++ / Ctrl+−  Zoom\nCtrl+0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nAny letter  Write in what is selected\nDouble-click, F2, Enter  Edit text\nDouble-click a tool  Keep it in hand\nEscape  Back to selecting"));
+        Message.Info(Locale.Text("Ctrl+N  New\nCtrl+O  Open\nCtrl+S  Save\nCtrl+Shift+S  Save As\nCtrl+Z  Undo\nCtrl+Shift+Z  Redo\nCtrl+X  Cut\nCtrl+C  Copy\nCtrl+V  Paste\nCtrl+D  Duplicate\nCtrl+Shift+C / Ctrl+Shift+V  Copy and paste the style\nCtrl+Shift+I  Copy as an image\nCtrl+A  Select All\nDelete  Delete\nArrows  Move the selection\nShift+Arrows  Move one unit\nCtrl++ / Ctrl+−  Zoom\nCtrl+0  Actual size\nMiddle drag, Space+drag  Pan\nWheel  Scroll\nCtrl+Wheel  Zoom\nCtrl+PageUp / Ctrl+PageDown  Change page\nAny letter  Write in what is selected\nDouble-click, F2, Enter  Edit text\nDouble-click a tool  Keep it in hand\nEscape  Back to selecting"));
     }
 
     MnuAbout_Click() {

@@ -228,6 +228,7 @@ class TestForm extends Form {
         this.recovering(fm);
         this.shapes(fm);
         this.styleAndRecent(fm);
+        this.pictures(fm);
 
         /* The grid is a view setting, and the menu item is its state. */
         fm.MnuGrid.Value = false;
@@ -1825,6 +1826,79 @@ class TestForm extends Form {
         this.eq("palette: that is undone", fm.doc.shapes.length, 0);
     }
 
+    pictures(fm) {
+        /* The layer on top for the pointer is the one on top to the eye. */
+        this.blank(fm);
+        fm.doc.addShape("rect", 0, 0, 100, 60, { fill: "#ff0000" });
+        const over = fm.doc.addLayer("Over");
+        const high = fm.doc.addShape("rect", 0, 0, 100, 60,
+                                     { fill: "#00ff00", layer: over.id });
+        this.eq("layers: the pointer takes the top one",
+                fm.doc.shapeAt(50, 30).id, high.id);
+        let svg = diagramToSvg(fm.doc, 10);
+        this.check("layers: and it is painted last",
+                   svg.indexOf("#00ff00") > svg.indexOf("#ff0000"));
+
+        /* Every kind, turned, with a label, goes through the SVG painter. */
+        this.blank(fm);
+        SHAPE_KINDS.forEach((kind, i) => {
+            const s = fm.doc.addShape(kind, (i % 6) * 200,
+                Math.floor(i / 6) * 150, 150, 90,
+                { text: "A <long> label & \"more\" words to wrap " + i });
+            if (i % 5 === 0) s.rotation = 30;
+        });
+        fm.doc.addEdge("s1", "s2", { text: "yes", dash: "dash",
+                                     arrowStart: true });
+        svg = diagramToSvg(fm.doc, 10);
+        const xml = Xml.Parse(svg);
+        this.check("svg: it is well formed", !!xml);
+        this.check("svg: no number is broken",
+                   svg.indexOf("NaN") < 0 && svg.indexOf("undefined") < 0);
+        this.check("svg: the text is escaped and stays text",
+                   svg.indexOf("&lt;long&gt;") > 0 && svg.indexOf("<long>") < 0);
+        const box = fm.doc.bounds();
+        this.check("svg: a unit is a unit",
+                   svg.indexOf("width=\"" + Math.round((box.w + 20) * 100) / 100 + "\"") > 0);
+
+        /* The command writes it where the dialog says. */
+        const save = Dialog.SaveFile;
+        const file = Path.Join(Application.DataDirectory, "export-test");
+        Dialog.SaveFile = (title, options, done) => done(file);
+        fm.exportDiagram("svg");
+        Dialog.SaveFile = save;
+        this.check("svg: the export adds its extension",
+                   File.Exists(file + ".svg") &&
+                   !!File.LoadXml(file + ".svg"));
+        if (File.Exists(file + ".svg")) File.Delete(file + ".svg");
+
+        /* A transparent box leaves nothing behind. */
+        this.blank(fm);
+        fm.doc.addShape("text", 0, 0, 100, 40, { text: "alone",
+            fill: "rgba(0,0,0,0)", stroke: "rgba(0,0,0,0)" });
+        svg = diagramToSvg(fm.doc, 0);
+        this.eq("svg: a text is the paper and a text",
+                svg.split("<path").length + svg.split("<text").length, 4);
+
+        this.check("svg: a line says its length",
+                   svg.indexOf("textLength") > 0);
+        fm.doc.shapes[0].text = "\u0639\u0631\u0628\u064a";
+        svg = diagramToSvg(fm.doc, 0);
+        this.check("svg: but not one from right to left",
+                   svg.indexOf("\u0639\u0631") > 0 &&
+                   svg.indexOf("textLength") < 0);
+
+        /* An image of the selection has what is selected. */
+        const a = fm.doc.addShape("rect", 300, 0, 100, 60);
+        fm.select([a.id]);
+        this.eq("image: the selection alone", fm.imageDiagram().bounds().w, 100);
+        fm.select([]);
+        this.check("image: or the page", fm.imageDiagram() === fm.doc);
+        fm.ActCopyImage_Execute();
+        this.eq("image: it says so", fm.statusText,
+                Locale.Text("The page is on the clipboard as an image."));
+        fm.resetDocument();
+    }
+
     styleAndRecent(fm) {
         this.blank(fm);
         const a = fm.doc.addShape("rect", 0, 0, 100, 60, {
@@ -2171,6 +2245,7 @@ class TestForm extends Form {
             Stage: ["Allocated"],
             TxtEdit: ["KeyPreview", "GotFocus", "LostFocus"],
             BtnToolSelect: ["Click"], BtnToolConnect: ["Click"],
+            ActCopyImage: ["Execute"], ActExportSvg: ["Execute"],
             ActCopyStyle: ["Execute"], ActPasteStyle: ["Execute"],
             MnuRecent: ["Click"], MnuRecentClear: ["Click"],
             TxtShapeFilter: ["Change", "Activate", "KeyPress",

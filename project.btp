@@ -20,6 +20,7 @@
     "StencilsForm.js",
     "Library.js",
     "Render.js",
+    "SvgPainter.js",
     "ConfirmForm.js",
     "MainForm.js"
   ],

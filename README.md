@@ -7,7 +7,7 @@ infinite canvas, in one Bintana window and nothing else. A sibling of the
 It is the shape a person reaches for when the drawing is a flowchart rather
 than a document: drag a rectangle, drag a diamond beside it, join them with an
 arrow, double-click to write inside. Save the result as a `.draw` file that is
-plain JSON, or export a PNG or a PDF to put in a mail.
+plain JSON, or export a PNG, an SVG or a PDF to put in a mail.
 
 ## Running it
 
@@ -125,8 +125,9 @@ The window is started with a blank canvas and the shape palette on the left.
 - **Files** — `.draw` is JSON, written atomically. A draw.io file (`.drawio`
   or XML) can be imported, compressed pages included, and saved as a `.draw`.
   The application asks before throwing unsaved work away; a diagram
-  dropped on the window opens. Export is PNG (at twice the diagram's size) or
-  A4 landscape PDF.
+  dropped on the window opens. Export is PNG (at twice the diagram's size),
+  SVG with its text still text, or A4 landscape PDF. Ctrl+Shift+I copies the
+  selection, or the page, as an image to paste elsewhere.
 - **Spanish** — the whole interface is in `po/es.po`; run it with
   `LANGUAGE=es bintana bintana-draw`.
 
@@ -214,6 +215,7 @@ Typing.js        the character a key name writes, accents included
 Recovery.js      the copy of unsaved work, and whose it is
 RecentFiles.js   the last diagrams, shared by every window
 Style.js         the look of one shape or line, for others
+SvgPainter.js    the same drawing written as SVG
 SidePanels.js    the page tabs and the layer rows, edited in place
 Render.js        the canvas and the export, as one painter routine
 MainForm.form    the window: menus, toolbar, palette, canvas, status bar
