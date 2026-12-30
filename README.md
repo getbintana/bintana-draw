@@ -143,12 +143,17 @@ The window is started with a blank canvas and the shape palette on the left.
 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` | New, open, save, save as |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo, redo |
 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Ctrl+D` | Cut, copy, paste, duplicate |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy and paste the style |
+| `Ctrl+Shift+I` | Copy the selection, or the page, as an image |
 | `Delete` | Delete the selection |
 | `Ctrl+A` | Select all shapes and connectors |
 | `Ctrl+G` / `Ctrl+Shift+G` | Group / ungroup the selection |
 | Double-click a line end | Toggle that end's arrowhead |
 | Arrow keys / `Shift`+arrows | Move the selection 10 / 1 units |
 | `Ctrl` with `+` / `-` / `0` | Zoom in, zoom out, actual size |
+| `Ctrl+PageUp` / `Ctrl+PageDown` | Previous, next page |
+| Any letter | Write in what is selected |
+| Double-click a tool | Keep it in hand |
 | Middle drag, `Space`+drag | Pan |
 | Wheel / `Ctrl`+wheel | Scroll / zoom on the pointer |
 | Double-click, `F2`, `Enter` | Edit the text of a shape or connector |
@@ -264,9 +269,14 @@ handler whose control name is misspelled is silently dead.
 
 This is a first editor, not a draw.io replacement. Missing, in the order they
 would change what a person can draw: a draw.io diagram that names a stencil
-without carrying its XML, library thumbnails, AWS/Azure/GCP icon libraries,
-system-clipboard interchange with other applications, SVG import/export, and
-collaboration.
+without carrying its XML, lanes that carry what is inside them, connector labels
+that can be moved off the middle of the line, a PDF with every page, library
+thumbnails, AWS/Azure/GCP icon libraries, pasting from other applications (a
+diagram goes out as an image, nothing comes in), SVG import as editable shapes,
+and collaboration.
+
+A Visio drawing is not read. draw.io imports `.vsdx`, and its `.drawio` opens
+here, with the limits below.
 
 The draw.io import is deliberately the basic half: it reads every page of a
 file, compressed or not, maps the common shapes by style (`rounded`, `ellipse`,
@@ -277,8 +287,9 @@ pixels are inline as base64. Stencil sets are imported into the library; a
 diagram that only names `shape=mxgraph...` is not resolved, because the file
 carries no geometry for it. It does not read rotation, images referred to by a
 path or URL, or a group cell's own label and style.
-There is no autosave and no recovery file; the unsaved-changes question is the
-whole of the safety net.
+
+The recovery copy is not autosave: it is kept apart, and your file changes only
+when you save it.
 
 ## Third-party stencils
 

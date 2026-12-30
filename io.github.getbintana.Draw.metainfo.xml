@@ -16,6 +16,30 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2" date="2026-12-29">
+      <description>
+        <p>A new window around the same drawing: less to look for, fewer steps to connect and write, and work that survives a crash.</p>
+        <p xml:lang="es">Una ventana nueva alrededor del mismo dibujo: menos para buscar, menos pasos para conectar y escribir, y trabajo que sobrevive a un cierre inesperado.</p>
+        <ul>
+          <li>Properties of what is selected in one panel, pages as tabs and layers with their own eye and lock</li>
+          <li xml:lang="es">Las propiedades de lo seleccionado en un solo panel, las páginas como pestañas y las capas con su propio ojo y candado</li>
+          <li>Every shape in the palette, by category, with a filter that also knows what each one is for</li>
+          <li xml:lang="es">Todas las formas en la paleta, por categoría, con un filtro que también sabe para qué sirve cada una</li>
+          <li>Arrows around a shape that connect it or add the next one, and typing straight into what is selected</li>
+          <li xml:lang="es">Flechas alrededor de cada forma que la conectan o agregan la siguiente, y escritura directa en lo seleccionado</li>
+          <li>Four templates to start from, recent diagrams in the menu, and a style copied from one shape to others</li>
+          <li xml:lang="es">Cuatro plantillas para empezar, los diagramas recientes en el menú y el estilo de una forma copiado a otras</li>
+          <li>Unsaved work is copied as you go and offered back if the program did not close</li>
+          <li xml:lang="es">El trabajo sin guardar se copia sobre la marcha y se ofrece de vuelta si el programa no llegó a cerrarse</li>
+          <li>Export to SVG with its text still text, and copy the drawing as an image</li>
+          <li xml:lang="es">Exportación a SVG con el texto como texto, y copia del dibujo como imagen</li>
+          <li>A dark appearance, while the document and its exports keep their colours</li>
+          <li xml:lang="es">Apariencia oscura, sin cambiar los colores del documento ni de lo que se exporta</li>
+          <li>Fixed: layers that overlap are drawn with the first of the list on top, so an older diagram may look different</li>
+          <li xml:lang="es">Corregido: las capas superpuestas se dibujan con la primera de la lista arriba, así que un diagrama anterior puede verse distinto</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1" date="2026-11-12"/>
   </releases>
   <developer id="io.github.getbintana">

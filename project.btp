@@ -26,6 +26,6 @@
     "ConfirmForm.js",
     "MainForm.js"
   ],
-  "version": "0.1",
+  "version": "0.2",
   "description": "A diagram editor for flowcharts, boxes and connectors"
 }
